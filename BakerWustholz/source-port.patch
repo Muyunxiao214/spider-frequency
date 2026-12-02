@@ -1,0 +1,2891 @@
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/ACBase.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/ACBase.lean
+index 044ee5e..9f13fea 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/ACBase.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/ACBase.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.Defs
+ 
+@@ -217,8 +218,8 @@ theorem Qval_eq_eval_Qpoly {K : Type*} [Field K] {n r : ℕ} (φ : K →+* ℂ)
+         = (Complex.exp ((s : ℂ) * lamP φ α v L j)) ^ (lm.2.2 j : ℕ) := by
+     intro lm j
+     rw [← hexp j,
+-      ← Complex.exp_int_mul (lamP φ α v L j) ((s : ℤ) * ((lm.2.2 j : ℕ) : ℤ)),
+-      ← Complex.exp_nat_mul ((s : ℂ) * lamP φ α v L j) (lm.2.2 j)]
++      ← bwCexpIntMul (lamP φ α v L j) ((s : ℤ) * ((lm.2.2 j : ℕ) : ℤ)),
++      ← bwCexpNatMul ((s : ℂ) * lamP φ α v L j) (lm.2.2 j)]
+     congr 1
+     push_cast
+     ring
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/Minkowski2/wNorm_bound_of_int.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/Minkowski2/wNorm_bound_of_int.lean
+index dd6ff9b..bfdce08 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/Minkowski2/wNorm_bound_of_int.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/Minkowski2/wNorm_bound_of_int.lean
+@@ -21,7 +21,7 @@ private lemma continuous_wNorm {n : ℕ} (A : Matrix (Fin n) (Fin n) ℤ) (c : F
+   rw [hw]
+   have hM : Continuous fun y : Fin n → ℝ => (A.map (Int.castRingHom ℝ)).mulVec y :=
+     (Matrix.toLin' (A.map (Int.castRingHom ℝ))).continuous_of_finiteDimensional
+-  refine continuous_finset_sum _ (fun i _ => ?_)
++  refine continuous_finsetSum _ (fun i _ => ?_)
+   exact continuous_const.mul (continuous_abs.comp ((continuous_apply i).comp hM))
+ 
+ /-- **Minkowski's second inequality for the weighted `ℓ¹` body**, conditional on the general
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/Phi_surjective.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/Phi_surjective.lean
+index 2018869..13a3a19 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/Phi_surjective.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/Phi_surjective.lean
+@@ -30,10 +30,9 @@ theorem Phi_surjective {F : Type*} [Field F] [NumberField F] {M N : ℕ}
+   have hsurj : Function.Surjective (Matrix.mulVecLin (Matrix.of a)) := by
+     rw [← LinearMap.range_eq_top]
+     apply Submodule.eq_top_of_finrank_eq
+-    rw [Matrix.range_mulVecLin, ← Matrix.rank_eq_finrank_span_cols]
+-    rw [← Matrix.rank_transpose, Matrix.rank_eq_finrank_span_cols]
+-    have hcol : (Matrix.of a).transpose.col = a := rfl
+-    rw [hcol, finrank_span_eq_card hli, Fintype.card_fin, Module.finrank_pi, Fintype.card_fin]
++    rw [Matrix.finrank_range_mulVecLin,
++      LinearIndependent.rank_matrix (show LinearIndependent F (Matrix.of a).row from hli),
++      Fintype.card_fin, Module.finrank_pi, Fintype.card_fin]
+   intro z
+   choose y hy using fun i : Fin M => hsurj ((Pi.single i (1 : F)) : Fin M → F)
+   refine ⟨fun j => ∑ i, mulK (y i j) (z i), ?_⟩
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/Qdesc_half_split.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/Qdesc_half_split.lean
+index a6f4b1b..ec678ed 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/Qdesc_half_split.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/Qdesc_half_split.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsAC
+ import Submission.Work.BW.parity_decomposition
+@@ -349,12 +350,12 @@ lemma qhs_exp_pow_div_split (J : ℕ) (z l : ℂ) (a : ℕ) :
+     exact (Nat.div_add_mod q 2).symm
+   calc (Complex.exp (z / 2 * l)) ^ (a / 2 ^ J)
+       = Complex.exp (q * (z / 2 * l)) := by
+-        rw [hq]; exact (Complex.exp_nat_mul (z / 2 * l) (a / 2 ^ J)).symm
++        rw [hq]; exact (bwCexpNatMul (z / 2 * l) (a / 2 ^ J)).symm
+     _ = Complex.exp (r * (z * l) + s * (z / 2 * l)) := by
+         rw [hqe]; congr 1; push_cast; ring
+     _ = Complex.exp (r * (z * l)) * Complex.exp (s * (z / 2 * l)) := Complex.exp_add _ _
+     _ = (Complex.exp (z * l)) ^ r * Complex.exp (s * (z / 2 * l)) := by
+-        rw [Complex.exp_nat_mul]
++        rw [bwCexpNatMul]
+     _ = (Complex.exp (z * l)) ^ r * Complex.exp (z / 2 * ((s : ℕ) : ℂ) * l) := by
+         congr 2; ring
+     _ = Complex.exp (z / 2 * (((s : ℕ) : ℂ) * l)) * (Complex.exp (z * l)) ^ r := by
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/Qdesc_val_mem.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/Qdesc_val_mem.lean
+index d593600..d7aaa6b 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/Qdesc_val_mem.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/Qdesc_val_mem.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsAC
+ 
+@@ -318,7 +319,7 @@ theorem Qdesc_val_mem {K : Type*} [Field K] {n r : ℕ} (φ : K →+* ℂ) (α :
+     ring
+   have hexpj : ∀ j : Fin r, Complex.exp ((s : ℂ) * lamP φ α v L j) = (φ (α' j)) ^ s := by
+     intro j
+-    rw [Complex.exp_int_mul, hexp j]
++    rw [bwCexpIntMul, hexp j]
+   have key : ∀ c : AuxIdx r h D0 Dj,
+       MvPolynomial.eval (ptC (fun j => lamP φ α v L j) (s : ℂ))
+         (if (∀ j, (c.2.2 j : ℕ) % 2 ^ J = μ j) then
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/Qval_eq_fAt.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/Qval_eq_fAt.lean
+index d90a45f..fb8b5eb 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/Qval_eq_fAt.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/Qval_eq_fAt.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsAC
+ import Submission.Work.BW.ACBase
+@@ -272,14 +273,14 @@ theorem Qval_eq_fAt {K : Type*} [Field K] {n r : ℕ} (φ : K →+* ℂ) (α : F
+   classical
+   -- Each summand pairs `φ (α'_j) ^ (s λ_j)` against `exp (s · lamP_j) ^ λ_j`; the two agree
+   -- for every `s : ℤ` because `exp (lamP_j) = φ (α'_j)` (`hexp`) and `exp` turns integer
+-  -- multiples into `zpow` (`Complex.exp_int_mul`). This is what makes the argument work for
++  -- multiples into `zpow` (`bwCexpIntMul`). This is what makes the argument work for
+   -- negative `s` as well; for `s ≥ 0` it specialises to `Qval_eq_eval_Qpoly`.
+   have hfac : ∀ (lm : AuxIdx r h D0 Dj) (j : Fin r),
+       φ (α' j) ^ (s * ((lm.2.2 j : ℕ) : ℤ))
+         = (Complex.exp ((s : ℂ) * lamP φ α v L j)) ^ (lm.2.2 j : ℕ) := by
+     intro lm j
+-    rw [← hexp j, ← Complex.exp_int_mul (lamP φ α v L j) (s * ((lm.2.2 j : ℕ) : ℤ)),
+-      ← Complex.exp_nat_mul ((s : ℂ) * lamP φ α v L j) (lm.2.2 j : ℕ)]
++    rw [← hexp j, ← bwCexpIntMul (lamP φ α v L j) (s * ((lm.2.2 j : ℕ) : ℤ)),
++      ← bwCexpNatMul ((s : ℂ) * lamP φ α v L j) (lm.2.2 j : ℕ)]
+     congr 1
+     push_cast
+     ring
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/addBM_oneDim.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/addBM_oneDim.lean
+index 7c21bee..c3a42c4 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/addBM_oneDim.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/addBM_oneDim.lean
+@@ -4,6 +4,10 @@ set_option backward.isDefEq.respectTransparency false
+ set_option backward.isDefEq.respectTransparency.instanceSearchTypes false
+ set_option backward.isDefEq.respectTransparency.types false
+ 
++open scoped Pointwise
++
++set_option maxHeartbeats 1600000
++
+ namespace Work.BW
+ 
+ open MeasureTheory Set Pointwise
+@@ -49,6 +53,44 @@ lemma volume_singleton_add (u : ℝ) (L : Set ℝ) : volume ({u} + L) = volume L
+   rw [Set.preimage_image_eq L (fun a b hab => by simpa using hab)] at h
+   exact h.symm
+ 
++private theorem translated_inter_subset {K L : Set ℝ} {u v : ℝ}
++    (hmax : ∀ x ∈ K, x ≤ u) (hmin : ∀ x ∈ L, v ≤ x) :
++    (K + {v}) ∩ ({u} + L) ⊆ {u + v} := by
++  rintro x ⟨hx1, hx2⟩
++  rw [Set.mem_add] at hx1 hx2
++  obtain ⟨k, hk, w, hw, hkw⟩ := hx1
++  obtain ⟨p, hp, l, hl, hpl⟩ := hx2
++  simp only [Set.mem_singleton_iff] at hw hp
++  rw [hw] at hkw
++  rw [hp] at hpl
++  rw [Set.mem_singleton_iff]
++  have h1 : x ≤ u + v := by rw [← hkw]; exact add_le_add (hmax k hk) le_rfl
++  have h2 : u + v ≤ x := by rw [← hpl]; exact add_le_add le_rfl (hmin l hl)
++  exact le_antisymm h1 h2
++
++private theorem volume_add_ge_of_extreme_points {K L : Set ℝ} {u v : ℝ}
++    (hu : u ∈ K) (hv : v ∈ L) (hBmeas : MeasurableSet ({u} + L))
++    (hmax : ∀ x ∈ K, x ≤ u) (hmin : ∀ x ∈ L, v ≤ x) :
++    volume K + volume L ≤ volume (K + L) := by
++  let A : Set ℝ := K + {v}
++  let B : Set ℝ := {u} + L
++  have h0 : (volume : Measure ℝ) (A ∩ B) = 0 :=
++    measure_mono_null (translated_inter_subset hmax hmin) (measure_singleton (u + v))
++  have hunion : (volume : Measure ℝ) (A ∪ B) = volume A + volume B := by
++    have h := measure_union_add_inter (μ := (volume : Measure ℝ)) A hBmeas
++    rw [h0, add_zero] at h
++    exact h
++  have hsub : A ∪ B ⊆ K + L :=
++    union_subset
++      (Set.add_subset_add (Subset.refl K) (Set.singleton_subset_iff.mpr hv))
++      (Set.add_subset_add (Set.singleton_subset_iff.mpr hu) (Subset.refl L))
++  calc
++    volume K + volume L = volume A + volume B := by
++      rw [show A = K + {v} from rfl, show B = {u} + L from rfl,
++        volume_add_singleton, volume_singleton_add]
++    _ = volume (A ∪ B) := hunion.symm
++    _ ≤ volume (K + L) := measure_mono hsub
++
+ /-- 1-dimensional Brunn--Minkowski for compact sets. -/
+ lemma volume_add_ge_of_isCompact {K L : Set ℝ} (hK : IsCompact K) (hL : IsCompact L)
+     (hKne : K.Nonempty) (hLne : L.Nonempty) :
+@@ -57,33 +99,8 @@ lemma volume_add_ge_of_isCompact {K L : Set ℝ} (hK : IsCompact K) (hL : IsComp
+   obtain ⟨v, hv, hvmin⟩ := IsCompact.exists_isMinOn hL hLne continuousOn_id
+   have hBmeas : MeasurableSet ({u} + L) := by
+     rw [Set.singleton_add]
+-    exact (hL.image (by fun_prop : Continuous (fun x : ℝ => u + x))).measurableSet
+-  have hinter : (K + {v}) ∩ ({u} + L) ⊆ {u + v} := by
+-    rintro x ⟨hx1, hx2⟩
+-    rw [Set.mem_add] at hx1 hx2
+-    obtain ⟨k, hk, w, hw, hkw⟩ := hx1
+-    obtain ⟨p, hp, l, hl, hpl⟩ := hx2
+-    simp only [Set.mem_singleton_iff] at hw hp
+-    rw [hw] at hkw
+-    rw [hp] at hpl
+-    rw [Set.mem_singleton_iff]
+-    have h1 : x ≤ u + v := by rw [← hkw]; exact add_le_add (humax hk) le_rfl
+-    have h2 : u + v ≤ x := by rw [← hpl]; exact add_le_add le_rfl (hvmin hl)
+-    exact le_antisymm h1 h2
+-  have h0 : volume ((K + {v}) ∩ ({u} + L)) = 0 :=
+-    measure_mono_null hinter (by simp)
+-  have hunion : volume ((K + {v}) ∪ ({u} + L)) = volume (K + {v}) + volume ({u} + L) := by
+-    have h := measure_union_add_inter (μ := volume) (K + {v}) hBmeas
+-    rw [h0, add_zero] at h
+-    exact h
+-  calc volume K + volume L
+-      = volume (K + {v}) + volume ({u} + L) := by rw [volume_add_singleton, volume_singleton_add]
+-    _ = volume ((K + {v}) ∪ ({u} + L)) := hunion.symm
+-    _ ≤ volume (K + L) := by
+-        refine measure_mono ?_
+-        exact union_subset
+-          (Set.add_subset_add (Subset.refl K) (Set.singleton_subset_iff.mpr hv))
+-          (Set.add_subset_add (Set.singleton_subset_iff.mpr hu) (Subset.refl L))
++    exact (hL.image (continuous_const.add continuous_id : Continuous (fun x : ℝ => u + x))).measurableSet
++  exact volume_add_ge_of_extreme_points hu hv hBmeas (fun _ hx => humax hx) (fun _ hx => hvmin hx)
+ 
+ /-- 1-dimensional Brunn--Minkowski for measurable sets. -/
+ lemma volume_add_ge {A B : Set ℝ} (hAm : MeasurableSet A) (hAne : A.Nonempty)
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/ap_factorial_dvd.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/ap_factorial_dvd.lean
+index faf0ba3..7b6ceb0 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/ap_factorial_dvd.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/ap_factorial_dvd.lean
+@@ -28,7 +28,7 @@ lemma ap_int_pow_dvd_iff_natAbs (p i : ℕ) (z : ℤ) :
+ /-- The `p`-adic valuation of a product of nonzero naturals is the sum of the valuations. -/
+ lemma ap_padicValNat_prod_of_ne_zero {p : ℕ} [Fact p.Prime] {ι : Type*} {s : Finset ι}
+     {g : ι → ℕ} (h : ∀ x ∈ s, g x ≠ 0) :
+-    padicValNat p (∏ x ∈ s, g x) = ∑ x ∈ s, padicValNat p (g x) := by
++    multiplicity p (∏ x ∈ s, g x) = ∑ x ∈ s, multiplicity p (g x) := by
+   classical
+   revert h
+   refine Finset.induction_on s ?_ ?_
+@@ -41,16 +41,16 @@ lemma ap_padicValNat_prod_of_ne_zero {p : ℕ} [Fact p.Prime] {ι : Type*} {s :
+       ih (fun x hx => h x (Finset.mem_insert_of_mem hx))]
+ 
+ /-- If `a ≠ 0`, the number of exponents `i ∈ [1, b)` with `p ^ i ∣ a` is at most
+-`padicValNat p a`. -/
++`multiplicity p a`. -/
+ lemma ap_card_filter_pow_dvd_le {p : ℕ} [Fact p.Prime] (b a : ℕ) (ha : a ≠ 0) :
+-    ((Finset.Ico 1 b).filter (fun i => p ^ i ∣ a)).card ≤ padicValNat p a := by
++    ((Finset.Ico 1 b).filter (fun i => p ^ i ∣ a)).card ≤ multiplicity p a := by
+   calc ((Finset.Ico 1 b).filter (fun i => p ^ i ∣ a)).card
+-      ≤ (Finset.Ico 1 (padicValNat p a + 1)).card := by
++      ≤ (Finset.Ico 1 (multiplicity p a + 1)).card := by
+         apply Finset.card_le_card
+         intro i hi
+         simp only [Finset.mem_filter, Finset.mem_Ico] at hi ⊢
+         exact ⟨hi.1.1, Nat.lt_succ_of_le ((padicValNat_dvd_iff_le ha).mp hi.2)⟩
+-    _ = padicValNat p a := by rw [Nat.card_Ico]; omega
++    _ = multiplicity p a := by rw [Nat.card_Ico]; omega
+ 
+ /-- Interchange of the two counting sums (Mertens' swap). -/
+ lemma ap_sum_card_filter_swap (p b n : ℕ) (g : ℕ → ℕ) :
+@@ -83,19 +83,19 @@ theorem ap_factorial_dvd_nat (n q : ℕ) (x : ℤ) :
+       rw [Nat.factorization_def _ hp, Nat.factorization_def _ hp]
+       have hg : ∀ j ∈ Finset.range n, (x - (j : ℤ) * q).natAbs ≠ 0 :=
+         Finset.prod_ne_zero_iff.mp hprod
+-      have hfac : padicValNat p (q ^ n * ∏ j ∈ Finset.range n, (x - (j : ℤ) * q).natAbs)
+-          = n * padicValNat p q
+-            + ∑ j ∈ Finset.range n, padicValNat p ((x - (j : ℤ) * q).natAbs) := by
++      have hfac : multiplicity p (q ^ n * ∏ j ∈ Finset.range n, (x - (j : ℤ) * q).natAbs)
++          = n * multiplicity p q
++            + ∑ j ∈ Finset.range n, multiplicity p ((x - (j : ℤ) * q).natAbs) := by
+         rw [padicValNat.mul (pow_ne_zero n hq.ne') hprod, padicValNat.pow,
+           ap_padicValNat_prod_of_ne_zero hg]
+       rw [hfac]
+       by_cases hpq : p ∣ q
+-      · have h1 : 1 ≤ padicValNat p q := one_le_padicValNat_of_dvd hq.ne' hpq
+-        have h2 : padicValNat p n.factorial ≤ n := padicValNat_factorial_le p n
+-        have h3 : n ≤ n * padicValNat p q := by
++      · have h1 : 1 ≤ multiplicity p q := one_le_padicValNat_of_dvd hq.ne' hpq
++        have h2 : multiplicity p n.factorial ≤ n := padicValNat_factorial_le p n
++        have h3 : n ≤ n * multiplicity p q := by
+           simpa using Nat.mul_le_mul_left n h1
+         omega
+-      · have hLeg : padicValNat p n.factorial
++      · have hLeg : multiplicity p n.factorial
+             = ∑ i ∈ Finset.Ico 1 (Nat.log p n + 1), n / p ^ i :=
+           padicValNat_factorial (Nat.lt_succ_self _)
+         rw [hLeg]
+@@ -120,7 +120,7 @@ theorem ap_factorial_dvd_nat (n q : ℕ) (x : ℤ) :
+         have h₃ : ∑ j ∈ Finset.range n,
+                 ((Finset.Ico 1 (Nat.log p n + 1)).filter
+                   (fun (i : ℕ) => p ^ i ∣ (x - (j : ℤ) * q).natAbs)).card
+-            ≤ ∑ j ∈ Finset.range n, padicValNat p ((x - (j : ℤ) * q).natAbs) :=
++            ≤ ∑ j ∈ Finset.range n, multiplicity p ((x - (j : ℤ) * q).natAbs) :=
+           Finset.sum_le_sum
+             (fun (j : ℕ) hj => ap_card_filter_pow_dvd_le (Nat.log p n + 1) _ (hg j hj))
+         refine le_trans h₁ ?_
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/arch2_Tmax_le.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/arch2_Tmax_le.lean
+index 644605b..00689b8 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/arch2_Tmax_le.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/arch2_Tmax_le.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ 
+ set_option backward.isDefEq.respectTransparency false
+@@ -70,7 +71,7 @@ theorem arch2_Tmax_le {h Λ T : ℝ} (hh : 19 ≤ h) (hΛ : 0 ≤ Λ) (hT : 0 
+       rw [Real.exp_neg, one_div]
+       rw [inv_le_inv₀ (Real.exp_pos 19) (by norm_num : (0:ℝ) < 6000)]
+       have h1 : Real.exp 19 = (Real.exp 1)^19 := by
+-        rw [show (19:ℝ) = (19:ℕ) * 1 by norm_num, Real.exp_nat_mul]
++        rw [show (19:ℝ) = (19:ℕ) * 1 by norm_num, bwRexpNatMul]
+       rw [h1]
+       have h2 : (2:ℝ)^19 ≤ (Real.exp 1)^19 :=
+         pow_le_pow_left₀ (by norm_num) (le_of_lt Real.exp_one_gt_two) 19
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/auxpolydefs.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/auxpolydefs.lean
+index a19f437..b52ef4b 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/auxpolydefs.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/auxpolydefs.lean
+@@ -75,7 +75,7 @@ noncomputable def coefF {K : Type*} [Field K] [Algebra ℚ K] {n r : ℕ} (b : F
+ abbrev MultIdx (r T : ℕ) : Type := {v : ℕ × (Fin (r - 1) → ℕ) // v.1 + ∑ m, v.2 m ≤ T}
+ 
+ noncomputable instance instFintypeMultIdx (r T : ℕ) : Fintype (MultIdx r T) :=
+-  Set.Finite.fintype <| Set.Finite.subset
++  Set.Finite.fintype <| Set.Finite.subset (t := {v : ℕ × (Fin (r - 1) → ℕ) | v.1 + ∑ m, v.2 m ≤ T})
+     (Finset.finite_toSet ((Finset.range (T + 1)).product
+       (Fintype.piFinset fun _ : Fin (r - 1) => Finset.range (T + 1))))
+     (fun v hv => by
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/bm_eps_bounds.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/bm_eps_bounds.lean
+index 881f3d3..ec9202a 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/bm_eps_bounds.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/bm_eps_bounds.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.bm_base
+ import Submission.Work.BW.mahlerDefs
+@@ -76,7 +77,7 @@ theorem bm_eps_bounds (P : Polynomial ℤ) (hP : P.Monic)
+         = ((P.map (Int.castRingHom ℂ)).mahlerMeasure)⁻¹ ^ (KK N) := by
+       rw [show -((KK N : ℝ) * Real.log ((P.map (Int.castRingHom ℂ)).mahlerMeasure))
+             = (KK N : ℝ) * (- Real.log ((P.map (Int.castRingHom ℂ)).mahlerMeasure)) by ring,
+-          Real.exp_nat_mul, Real.exp_neg, Real.exp_log hMpos]
++          bwRexpNatMul, Real.exp_neg, Real.exp_log hMpos]
+     rwa [hkey] at h2
+   -- ## Step 3: `∏ ‖w_j‖ = M(P)⁻¹`, hence `‖w_j‖ ≥ M(P)⁻¹`
+   have hMfac : (∏ j, ‖w j‖) = ((P.map (Int.castRingHom ℂ)).mahlerMeasure)⁻¹ := by
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/bm_prod_norm_lt_one.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/bm_prod_norm_lt_one.lean
+index f8e4a8b..d8d4bf5 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/bm_prod_norm_lt_one.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/bm_prod_norm_lt_one.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.bm_base
+ import Submission.Work.BW.mahlerDefs
+@@ -215,7 +216,7 @@ theorem bm_prod_norm_lt_one (P : Polynomial ℤ) (hP : P.Monic) {N : ℕ} (hN :
+       rw [mul_div_cancel_left₀ _ hne]
+     have hexp_k : Complex.exp (2 * Real.pi * Complex.I * (θ j)) ^ k
+         = Complex.exp (2 * Real.pi * Complex.I * (k:ℂ) * (θ j : ℂ)) := by
+-      rw [← Complex.exp_nat_mul]
++      rw [← bwCexpNatMul]
+       congr 1
+       ring
+     have key := bm_pair_product_le (hw0 j) (hw1 j) (bm_rhoP_pos hN) (bm_rhoP_le_one N) hk hkK
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/bwSet_neg.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/bwSet_neg.lean
+index 6c788ad..62d0f05 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/bwSet_neg.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/bwSet_neg.lean
+@@ -5,6 +5,8 @@ set_option backward.isDefEq.respectTransparency false
+ set_option backward.isDefEq.respectTransparency.instanceSearchTypes false
+ set_option backward.isDefEq.respectTransparency.types false
+ 
++open scoped Pointwise
++
+ namespace Work.BW
+ 
+ theorem bwSet_neg {n : ℕ} (C : Set (Fin (n+1) → ℝ)) (k : Fin (n+1)) (h : Fin n → ℝ → ℝ)
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/cardMod_true_of_linearIndependent.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/cardMod_true_of_linearIndependent.lean
+index 49209aa..ec162a3 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/cardMod_true_of_linearIndependent.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/cardMod_true_of_linearIndependent.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsMult
+ 
+@@ -37,7 +38,7 @@ theorem cardMod_true_of_linearIndependent {N ρ S : ℕ} (hρ : 2 ≤ ρ) (M : F
+         ∏ i, (Complex.exp (ℓ i)) ^ ((s : ℤ) * M j i) = Complex.exp ((s : ℂ) * L j) := by
+       intro s j
+       simp only [hL]
+-      rw [Finset.prod_congr rfl (fun i _ => (Complex.exp_int_mul (ℓ i) ((s : ℤ) * M j i)).symm)]
++      rw [Finset.prod_congr rfl (fun i _ => (bwCexpIntMul (ℓ i) ((s : ℤ) * M j i)).symm)]
+       rw [← Complex.exp_sum]
+       congr 1
+       rw [Finset.mul_sum]
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/cardMod_true_rank_one.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/cardMod_true_rank_one.lean
+index af66a0b..8bb64da 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/cardMod_true_rank_one.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/cardMod_true_rank_one.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsMult
+ import Submission.Work.BW.ratSpan_saturation
+@@ -48,7 +49,7 @@ collapses into a single exponential whose argument is the corresponding integral
+ private lemma cmtrue_prod_exp_zpow {N : ℕ} (ℓ : Fin N → ℂ) (c : ℤ) (x : Fin N → ℤ) :
+     ∏ i, (Complex.exp (ℓ i)) ^ (c * x i) = Complex.exp ((c : ℂ) * ∑ i, (x i : ℂ) * ℓ i) := by
+   have h1 : ∀ i, (Complex.exp (ℓ i)) ^ (c * x i) = Complex.exp (((c * x i : ℤ) : ℂ) * ℓ i) :=
+-    fun i => (Complex.exp_int_mul (ℓ i) (c * x i)).symm
++    fun i => (bwCexpIntMul (ℓ i) (c * x i)).symm
+   rw [Finset.prod_congr rfl (fun i _ => h1 i), ← Complex.exp_sum]
+   congr 1
+   rw [Finset.mul_sum]
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/cauchy_blaschke27.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/cauchy_blaschke27.lean
+index 2c57198..6b08ec0 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/cauchy_blaschke27.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/cauchy_blaschke27.lean
+@@ -23,7 +23,9 @@ in `7·2S'`, `9·274`, `5·6S` is a decimal point. For example `R = 7.2 S'`, not
+ 
+ **Files.** Everything is in `bw4/split/`:
+ * `DefsAC.lean`: definitions only, no `sorry`. Install it as `Submission/Work/BW/DefsAC.lean`,
+-  importing `Submission.Work.BW.analytic_core`, inside `namespace Work.BW`.
++  importing `Submission.Work.BW.analytic_core`, inside `set_option maxHeartbeats 3400000
++
++namespace Work.BW`.
+ * 52 node files, one statement each, each ending `:= by sorry`. They have no import or namespace
+   lines. The doc comments carry BW's reference, the proof route and the siblings to reuse.
+ * `ORDER.txt`: a dependency-respecting order for the node files.
+@@ -32,7 +34,9 @@ in `7·2S'`, `9·274`, `5·6S` is a decimal point. For example `R = 7.2 S'`, not
+ * The scratch file contained, in order:
+   * `import Mathlib`;
+   * imports of `Submission.Work.BW.{analytic_core, kummer_indep, parity_decomposition, applyDer_Qpoly_span}`;
+-  * `namespace Work.BW`;
++  * `set_option maxHeartbeats 3400000
++
++namespace Work.BW`;
+   * `DefsAC`;
+   * all 52 nodes.
+ * Command: `systemd-run --user --scope -q -p MemoryMax=12G … lake env lean`.
+@@ -236,6 +240,8 @@ explicit numerics and the Blaschke/residue machinery.
+   bounds `T* ≤ T`.
+ -/
+ 
++set_option maxHeartbeats 3400000
++
+ namespace Work.BW
+ lemma bw27_norm_intCast_complex (l : ℤ) : ‖(l : ℂ)‖ = ((|l| : ℤ) : ℝ) := by
+   rw [Complex.norm_intCast, ← Int.cast_abs]
+@@ -446,7 +452,7 @@ theorem cauchy_blaschke27 (f : ℂ → ℂ) (hf : Differentiable ℂ f) (R η :
+   have hsum : ∑ p ∈ S, ∮ z in C(p, ρ p), W z
+       = (∮ z in C(s, ρs), W z) + ∑ l ∈ Z, ∮ z in C((l : ℂ), η), W z := by
+     rw [hSdef, Finset.sum_insert hsZc, hρ_s, hZcdef, Finset.sum_image Int.cast_injective.injOn]
+-    congr 1
++    apply congrArg (fun v : ℂ => (∮ z in C(s, ρs), W z) + v)
+     refine Finset.sum_congr rfl (fun l hl => ?_)
+     rw [hρ_of_ne _ (fun h => hsZc (by rw [← h]; exact hmem_Zc.mpr ⟨l, hl, rfl⟩))]
+   -- ### the pole at `s`
+@@ -560,17 +566,20 @@ theorem cauchy_blaschke27 (f : ℂ → ℂ) (hf : Differentiable ℂ f) (R η :
+     have hψ_diff : ∀ z : ℂ, z ≠ s → (∀ l' ∈ Z.erase l, z ≠ (l' : ℂ)) →
+         DifferentiableAt ℂ ψ z := by
+       intro z hzs hzl'
+-      rw [hψdef]
+-      refine DifferentiableAt.div ?_ ?_ ?_
+-      · exact (hFt_diff z).mul (hP_diff z)
+-      · refine DifferentiableAt.mul (differentiableAt_id.sub_const s) ?_
++      have hnum : DifferentiableAt ℂ (fun w : ℂ => Ft w * Pz w) z :=
++        (hFt_diff z).mul (hP_diff z)
++      have hden : DifferentiableAt ℂ (fun w : ℂ => (w - s) * Wl w) z := by
++        apply DifferentiableAt.mul (differentiableAt_id.sub_const s)
+         rw [hWldef]
+         exact bw27_differentiableAt_prod_finset (Z.erase l)
+-          (fun l' hl' => (differentiableAt_id.sub_const _).pow _)
+-      · refine mul_ne_zero (sub_ne_zero.mpr hzs) ?_
++          (fun l' _ => (differentiableAt_id.sub_const _).pow _)
++      have hden0 : (z - s) * Wl z ≠ 0 := by
++        refine mul_ne_zero (sub_ne_zero.mpr hzs) ?_
+         rw [hWldef]
+         exact Finset.prod_ne_zero_iff.mpr (fun l' hl' =>
+           pow_ne_zero _ (sub_ne_zero.mpr (hzl' l' hl')))
++      rw [hψdef]
++      exact hnum.div hden hden0
+     have key : ∀ z : ℂ, ‖z - (l : ℂ)‖ = η → W z =
+         (∑ m ∈ Finset.range (Tp + 1),
+           taylorC f m l * ((z - (l : ℂ)) ^ m / ((z - s) * F z))) + ψ z := by
+@@ -641,15 +650,22 @@ theorem cauchy_blaschke27 (f : ℂ → ℂ) (hf : Differentiable ℂ f) (R η :
+     have hcont_term : ∀ m : ℕ, CircleIntegrable
+         (fun z => taylorC f m l * ((z - (l : ℂ)) ^ m / ((z - s) * F z))) ((l : ℂ)) η := by
+       intro m
+-      refine ContinuousOn.circleIntegrable hη.le (ContinuousOn.mul continuousOn_const ?_)
+-      refine ContinuousOn.div (by fun_prop) ?_ ?_
+-      · refine ContinuousOn.mul (by fun_prop) (fun z hz => ?_)
++      have hnum : ContinuousOn (fun z : ℂ => (z - (l : ℂ)) ^ m) (Metric.sphere (l : ℂ) η) :=
++        ((continuous_id.sub continuous_const).pow m).continuousOn
++      have hsub : ContinuousOn (fun z : ℂ => z - s) (Metric.sphere (l : ℂ) η) :=
++        (continuous_id.sub continuous_const).continuousOn
++      have hFcont : ContinuousOn F (Metric.sphere (l : ℂ) η) := by
++        intro z hz
+         have h1 : ‖z - (l : ℂ)‖ = η := by simpa [Metric.mem_sphere, dist_eq_norm] using hz
+         exact ((hF_diff z (fun l' hl' => hgeom z (sphere_norm z h1).le l' hl')).continuousAt
+           ).continuousWithinAt
+-      · intro z hz
++      have hden : ContinuousOn (fun z : ℂ => (z - s) * F z) (Metric.sphere (l : ℂ) η) :=
++        hsub.mul hFcont
++      have hnonzero (z : ℂ) (hz : z ∈ Metric.sphere (l : ℂ) η) : (z - s) * F z ≠ 0 := by
+         have h1 : ‖z - (l : ℂ)‖ = η := by simpa [Metric.mem_sphere, dist_eq_norm] using hz
+         exact mul_ne_zero (sub_ne_zero.mpr (sphere_ne_s z h1)) (sphere_F_ne z h1)
++      have hquot := hnum.div hden hnonzero
++      exact (continuousOn_const.mul hquot).circleIntegrable hη.le
+     have hsum_int : (∮ z in C((l : ℂ), η),
+           (∑ m ∈ Finset.range (Tp + 1), taylorC f m l * ((z - (l : ℂ)) ^ m / ((z - s) * F z))))
+         = ∑ m ∈ Finset.range (Tp + 1),
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/char_linearIndependent.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/char_linearIndependent.lean
+index 6a8b5ea..923337f 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/char_linearIndependent.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/char_linearIndependent.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsMult
+ import Submission.Work.BW.ratSpan_saturation
+@@ -62,7 +63,7 @@ lemma prod_exp_zpow {N : ℕ} (c : Fin N → ℤ) (z : Fin N → ℂ) :
+       = Complex.exp (2 * ↑Real.pi * Complex.I * ∑ m, (c m : ℂ) * z m) := by
+   have h1 : ∀ m, (Complex.exp (2 * ↑Real.pi * Complex.I * z m)) ^ (c m)
+       = Complex.exp ((c m : ℂ) * (2 * ↑Real.pi * Complex.I * z m)) :=
+-    fun m => (Complex.exp_int_mul _ _).symm
++    fun m => (bwCexpIntMul _ _).symm
+   simp_rw [h1]
+   rw [← Complex.exp_sum]
+   congr 1
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/coset_minimalPrime.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/coset_minimalPrime.lean
+index 1262efe..54664d7 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/coset_minimalPrime.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/coset_minimalPrime.lean
+@@ -87,7 +87,11 @@ theorem cmp_subIdeal_vanish {ρ : ℕ} (ε : Bool) (M : Fin ρ → Fin N → ℤ
+     MvPolynomial.eval (conePt N y) F = 0 := by
+   change F ∈ RingHom.ker (MvPolynomial.eval (conePt N y))
+   rw [subIdeal] at hF
+-  exact Ideal.span_le.mpr (fun G hG => hG.2 y hy) hF
++  refine (Ideal.span_le.mpr ?_) hF
++  intro G hG
++  change (∃ d, G ∈ homPiece N d) ∧
++    ∀ x, InSub N ρ ε M x → MvPolynomial.eval (conePt N x) G = 0 at hG
++  exact hG.2 y hy
+ 
+ /-- An ideal generated by multihomogeneous elements is multihomogeneous. -/
+ theorem cmp_multiHom_span (S : Set (MR N)) (hS : ∀ x ∈ S, ∃ d, x ∈ homPiece N d) :
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/derH_comm.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/derH_comm.lean
+index 0e33150..0af414d 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/derH_comm.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/derH_comm.lean
+@@ -23,6 +23,9 @@ on the generators `X u`, it suffices to check the claim on `X u`.  There the exp
+ one-line commutative-algebra identity.
+ -/
+ 
++set_option maxHeartbeats 1600000
++set_option synthInstance.maxHeartbeats 160000
++
+ namespace Work.BW
+ 
+ open MvPolynomial (C X pderiv)
+@@ -76,7 +79,8 @@ private lemma derH_C_mul {N : ℕ} (v : Fin (N + 1) → ℂ) (c : ℂ) (F : MR N
+ /-- `derH v` as a genuine derivation. -/
+ private noncomputable def derHd {N : ℕ} (v : Fin (N + 1) → ℂ) :
+     Derivation ℂ (MR N) (MR N) :=
+-  ∑ j : Fin (N + 1), (C (v j) * X (mulV j)) • pderiv (j, 1)
++  ∑ j : Fin (N + 1), SMul.smul (M := MR N) (α := Derivation ℂ (MR N) (MR N))
++    (C (v j) * X (mulV j)) (pderiv (R := ℂ) (j, (1 : Fin 2)))
+ 
+ private lemma sum_deriv_apply {N : ℕ} (s : Finset (Fin (N + 1)))
+     (D : Fin (N + 1) → Derivation ℂ (MR N) (MR N)) (F : MR N) :
+@@ -92,7 +96,7 @@ private lemma derHd_apply {N : ℕ} (v : Fin (N + 1) → ℂ) (F : MR N) :
+   rw [derH_eq_sum, derHd, sum_deriv_apply]
+   apply Finset.sum_congr rfl
+   intro j _
+-  rw [Derivation.smul_apply, smul_eq_mul]
++  rfl
+ 
+ /-- Any two of the invariant derivations `derH w`, `derH w'` commute. -/
+ lemma derH_comm {N : ℕ} (w w' : Fin (N + 1) → ℂ) (F : MR N) :
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/derH_derivation.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/derH_derivation.lean
+index d834aed..6ddf756 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/derH_derivation.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/derH_derivation.lean
+@@ -5,6 +5,9 @@ set_option backward.isDefEq.respectTransparency false
+ set_option backward.isDefEq.respectTransparency.instanceSearchTypes false
+ set_option backward.isDefEq.respectTransparency.types false
+ 
++set_option maxHeartbeats 1600000
++set_option synthInstance.maxHeartbeats 160000
++
+ namespace Work.BW
+ 
+ /-! # `derH` is a derivation with constant coefficients
+@@ -70,7 +73,8 @@ private lemma derH_C_mul {N : ℕ} (v : Fin (N + 1) → ℂ) (c : ℂ) (F : MR N
+ /-- `derH v` as a genuine derivation. -/
+ private noncomputable def derHd {N : ℕ} (v : Fin (N + 1) → ℂ) :
+     Derivation ℂ (MR N) (MR N) :=
+-  ∑ j : Fin (N + 1), (C (v j) * X (mulV j)) • pderiv (j, 1)
++  ∑ j : Fin (N + 1), SMul.smul (M := MR N) (α := Derivation ℂ (MR N) (MR N))
++    (C (v j) * X (mulV j)) (pderiv (R := ℂ) (j, (1 : Fin 2)))
+ 
+ private lemma sum_deriv_apply {N : ℕ} (s : Finset (Fin (N + 1)))
+     (D : Fin (N + 1) → Derivation ℂ (MR N) (MR N)) (F : MR N) :
+@@ -86,7 +90,7 @@ private lemma derHd_apply {N : ℕ} (v : Fin (N + 1) → ℂ) (F : MR N) :
+   rw [derH_eq_sum, derHd, sum_deriv_apply]
+   apply Finset.sum_congr rfl
+   intro j _
+-  rw [Derivation.smul_apply, smul_eq_mul]
++  rfl
+ 
+ private lemma derH_leibniz {N : ℕ} (v : Fin (N + 1) → ℂ) (a b : MR N) :
+     derH v (a * b) = derH v a * b + a * derH v b := by
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/derVec_span_finrank_ge.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/derVec_span_finrank_ge.lean
+index 8f24ab4..b5a6502 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/derVec_span_finrank_ge.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/derVec_span_finrank_ge.lean
+@@ -61,7 +61,7 @@ theorem derVec_span_finrank_ge {n r : ℕ} (L : Fin r → Fin n → ℤ) (b : Fi
+   classical
+   let M : Matrix (Fin r) (Fin n) ℚ := fun i j => (L i j : ℚ)
+   have hcol : Module.finrank ℚ (Submodule.span ℚ (Set.range M.col)) = r := by
+-    rw [← Matrix.rank_eq_finrank_span_cols M]
++    rw [Matrix.finrank_span_range_col M]
+     simpa using LinearIndependent.rank_matrix (M := M) (R := ℚ) hL
+   have hbkQ : (b k : ℚ) ≠ 0 := by exact_mod_cast hbk
+   have h := finrank_span_smul_sub_ge (c := M.col) (b := fun j => (b j : ℚ)) (k := k) hbkQ
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/elim_arith.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/elim_arith.lean
+index 9b0a133..a253550 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/elim_arith.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/elim_arith.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.Defs
+ import Submission.Work.BW.elim_Cstep
+@@ -42,7 +43,7 @@ theorem elim_arith {n m : ℕ} (hn : 2 ≤ n) (hm : 1 ≤ m) (hmn : m ≤ n) {d
+   have hAeq : A = ψ^m / (d:ℝ)^m := by
+     calc A = Real.exp a := (Real.exp_log hA).symm
+       _ = Real.exp ((m:ℝ)*s) := by rw [hms]
+-      _ = (Real.exp s)^m := Real.exp_nat_mul s m
++      _ = (Real.exp s)^m := bwRexpNatMul s m
+       _ = (ψ/(d:ℝ))^m := by rw [hexps]
+       _ = ψ^m/(d:ℝ)^m := by rw [div_pow]
+   have hAeq2 : A = (Real.exp s)^m := by
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/ellW_B_mem_span.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/ellW_B_mem_span.lean
+index 7a202af..9416192 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/ellW_B_mem_span.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/ellW_B_mem_span.lean
+@@ -15,6 +15,8 @@ dimension of `lieSub`, the resulting inclusion `lieSub ≤ span (range w)`, and
+ step extracting `ker M ⊆ span c` from it.
+ -/
+ 
++set_option synthInstance.maxHeartbeats 160000
++
+ namespace Work.BW
+ 
+ open Complex
+@@ -108,7 +110,7 @@ private lemma auxMv_range_eq_top (M : Fin ρ → Fin r → ℤ)
+   have h : (auxMv M) = (auxMat M).mulVecLin := by simp only [auxMv]
+   rw [h]
+   refine Submodule.eq_top_of_finrank_eq ?_
+-  change (auxMat M).rank = Module.finrank ℂ (Fin ρ → ℂ)
++  rw [Matrix.finrank_range_mulVecLin]
+   have hli : LinearIndependent ℂ (auxMat M).row := hM
+   rw [LinearIndependent.rank_matrix hli, Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
+ 
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/ellW_dichotomy.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/ellW_dichotomy.lean
+index 36a7a49..5d43980 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/ellW_dichotomy.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/ellW_dichotomy.lean
+@@ -76,6 +76,7 @@ private lemma mLin_apply {r ρ : ℕ} (M : Fin ρ → Fin r → ℤ) (u : Fin r
+     mLin M u j = ∑ i, ((M j i : ℂ)) * u i := by
+   simp only [mLin, matC, Matrix.mulVecLin_apply, Matrix.mulVec_apply_eq_sum, Matrix.of_apply]
+ 
++set_option synthInstance.maxHeartbeats 200000 in
+ private lemma mLin_range_eq_top {r ρ : ℕ} (M : Fin ρ → Fin r → ℤ)
+     (hM : LinearIndependent ℚ (fun j i => (M j i : ℚ))) :
+     LinearMap.range (mLin M) = ⊤ := by
+@@ -89,7 +90,7 @@ private lemma mLin_range_eq_top {r ρ : ℕ} (M : Fin ρ → Fin r → ℤ)
+     exact h
+   rw [mLin]
+   refine Submodule.eq_top_of_finrank_eq ?_
+-  change (matC M).rank = Module.finrank ℂ (Fin ρ → ℂ)
++  rw [Matrix.finrank_range_mulVecLin]
+   rw [LinearIndependent.rank_matrix hMℂ, Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
+ 
+ private lemma finrank_ker_mLin {r ρ : ℕ} (hρr : ρ ≤ r) (M : Fin ρ → Fin r → ℤ)
+@@ -112,6 +113,7 @@ private def spanC {r : ℕ} (c : Fin (r - 1) → Fin r → ℚ) : Submodule ℂ
+ private def subU {r : ℕ} (c : Fin (r - 1) → Fin r → ℚ) : Submodule ℂ (Fin (r + 1) → ℂ) :=
+   (spanC c).map (dCons r)
+ 
++set_option synthInstance.maxHeartbeats 200000 in
+ private lemma finrank_spanC {r : ℕ} (c : Fin (r - 1) → Fin r → ℚ) (hc : LinearIndependent ℚ c) :
+     Module.finrank ℂ ↥(spanC c) = r - 1 := by
+   have hcℂ : LinearIndependent ℂ (csVec c) := by
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/es2/exists_prime_house_condition.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/es2/exists_prime_house_condition.lean
+index 8c5656a..ab4c278 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/es2/exists_prime_house_condition.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/es2/exists_prime_house_condition.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ 
+ set_option backward.isDefEq.respectTransparency false
+@@ -40,7 +41,7 @@ theorem exists_prime_house_condition (D n : ℕ) (hD : 0 < D) (hn : 0 < n) (hnD
+   -- `exp (8/9) = (exp (1/9))^8 ≤ (9/8)^8`
+   have hR8 : Real.exp (8/9 : ℝ) ≤ (9/8:ℝ)^8 := by
+     have h : Real.exp (8/9:ℝ) = (Real.exp (1/9:ℝ))^8 := by
+-      rw [show (8/9:ℝ) = (8:ℕ) * (1/9) by norm_num, Real.exp_nat_mul]
++      rw [show (8/9:ℝ) = (8:ℕ) * (1/9) by norm_num, bwRexpNatMul]
+     rw [h]
+     exact pow_le_pow_left₀ (le_of_lt (Real.exp_pos _)) hR 8
+   have hnum : (9/8:ℝ)^8 + 9/8 < 4 := by norm_num
+@@ -61,7 +62,7 @@ theorem exists_prime_house_condition (D n : ℕ) (hD : 0 < D) (hn : 0 < n) (hnD
+     exact hcast
+   -- first factor: `(e^{1/(9D²)})^{k p} = e^{(kp)/(9D²)} ≤ e^{8/9}`
+   have hfirst : (Real.exp (1/(9*(D:ℝ)^2)))^(k*p) ≤ Real.exp (8/9) := by
+-    rw [← Real.exp_nat_mul, Real.exp_le_exp]
++    rw [← bwRexpNatMul, Real.exp_le_exp]
+     rw [mul_one_div, div_le_iff₀ hden]
+     rw [show (8:ℝ)/9 * (9 * (D:ℝ)^2) = 8 * (D:ℝ)^2 by ring]
+     exact hkp
+@@ -70,7 +71,7 @@ theorem exists_prime_house_condition (D n : ℕ) (hD : 0 < D) (hn : 0 < n) (hnD
+     exact_mod_cast this
+   -- second factor: `(e^{1/(9D²)})^k = e^{k/(9D²)} ≤ e^{1/9}`
+   have hsecond : (Real.exp (1/(9*(D:ℝ)^2)))^k ≤ Real.exp (1/9) := by
+-    rw [← Real.exp_nat_mul, Real.exp_le_exp]
++    rw [← bwRexpNatMul, Real.exp_le_exp]
+     rw [mul_one_div, div_le_iff₀ hden]
+     rw [show (1:ℝ)/9 * (9 * (D:ℝ)^2) = (D:ℝ)^2 by ring]
+     nlinarith [hkD, hD1]
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/es2/waldschmidt_relation_bound.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/es2/waldschmidt_relation_bound.lean
+index 8e5e7d1..148748f 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/es2/waldschmidt_relation_bound.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/es2/waldschmidt_relation_bound.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.Defs
+ import Submission.Work.BW.wsb_helpers
+@@ -162,9 +163,10 @@ theorem waldschmidt_relation_bound {K : Type*} [Field K] [NumberField K] {M : 
+         intro g hg
+         rw [Fintype.sum_unique] at hg
+         have hg0 : g 0 = 0 := by
+-          rcases smul_eq_zero.mp hg with h | h
+-          · exact h
+-          · exact absurd h hne
++          rw [Algebra.smul_def] at hg
++          apply (algebraMap ℚ ℂ).injective
++          rw [map_zero]
++          exact (mul_eq_zero.mp hg).resolve_right hne
+         intro i
+         rw [Subsingleton.elim i 0]
+         exact hg0
+@@ -186,7 +188,7 @@ theorem waldschmidt_relation_bound {K : Type*} [Field K] [NumberField K] {M : 
+     have htθ_sum : ∑ i, (tgen i : ℂ) * ℓ i = 0 := htθ
+     have hexp_t : Complex.exp (∑ i, (tgen i : ℂ) * ℓ i) = φ (∏ i, α i ^ (tgen i : ℤ)) := by
+       rw [Complex.exp_sum, map_prod]
+-      exact Finset.prod_congr rfl fun i _ => by rw [Complex.exp_int_mul, hℓ i, map_zpow₀]
++      exact Finset.prod_congr rfl fun i _ => by rw [bwCexpIntMul, hℓ i, map_zpow₀]
+     have ht_one : ∏ i, α i ^ (tgen i : ℤ) = 1 := by
+       apply φ.injective
+       rw [map_one, ← hexp_t, htθ_sum, Complex.exp_zero]
+@@ -286,7 +288,7 @@ theorem waldschmidt_relation_bound {K : Type*} [Field K] [NumberField K] {M : 
+     set β : K := ∏ i, α i ^ (s i : ℤ) with hβdef
+     have hβexp : Complex.exp (∑ i, (s i : ℂ) * ℓ i) = φ β := by
+       rw [hβdef, Complex.exp_sum, map_prod]
+-      exact Finset.prod_congr rfl fun i _ => by rw [Complex.exp_int_mul, hℓ i, map_zpow₀]
++      exact Finset.prod_congr rfl fun i _ => by rw [bwCexpIntMul, hℓ i, map_zpow₀]
+     have hqpos : 0 < orderOf β := hiso.orderOf_pos
+     have hqle : (orderOf β : ℝ) ≤ qmax := by
+       have h := orderOf_le_four_mul_finrank_sq β hiso
+@@ -338,7 +340,7 @@ theorem waldschmidt_relation_bound {K : Type*} [Field K] [NumberField K] {M : 
+       rw [div_mul_cancel₀ Real.pi (ne_of_gt hqmaxpos)] at h3
+       linarith [Real.pi_pos]
+     have hexpq : Complex.exp ((orderOf β : ℂ) * (∑ i, (s i : ℂ) * ℓ i)) = 1 := by
+-      rw [Complex.exp_nat_mul, hβexp, ← map_pow, pow_orderOf_eq_one, map_one]
++      rw [bwCexpNatMul, hβexp, ← map_pow, pow_orderOf_eq_one, map_one]
+     have hnormq : (orderOf β : ℝ) * ‖∑ i, (s i : ℂ) * ℓ i‖ < 2 * Real.pi := by
+       rw [mul_comm]
+       exact himag
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/es2/wsb_isOfFinOrder_prod_of_deviation.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/es2/wsb_isOfFinOrder_prod_of_deviation.lean
+index 188341c..e3d5810 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/es2/wsb_isOfFinOrder_prod_of_deviation.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/es2/wsb_isOfFinOrder_prod_of_deviation.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.wsb_helpers
+ import Submission.Work.BW.logHeight_one_le_of_finite
+@@ -53,7 +54,7 @@ lemma wsb_prod_zpow_eq_one_of_exp_sum_eq_zero {K : Type*} [Field K] [NumberField
+     ∏ i, α i ^ (t i : ℤ) = 1 := by
+   apply φ.injective
+   rw [map_one, ← Complex.exp_zero, ← ht, Complex.exp_sum, map_prod]
+-  exact Finset.prod_congr rfl fun i _ => by rw [Complex.exp_int_mul, hℓ i, map_zpow₀]
++  exact Finset.prod_congr rfl fun i _ => by rw [bwCexpIntMul, hℓ i, map_zpow₀]
+ 
+ /-- The perturbed product identity: if `∏ i, α i ^ (t i) = 1`, then for every `k`
+ `(∏ i, α i ^ (s i)) ^ (t k) = ∏ i, α i ^ (t k * s i - s k * t i)`. -/
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/est13_clean.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/est13_clean.lean
+index 3b869da..0f82ca5 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/est13_clean.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/est13_clean.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsAC
+ import Submission.Work.BW.split_aux
+@@ -1239,7 +1240,7 @@ theorem est13_clean {K : Type*} [Field K] [NumberField K] {n r : ℕ} {φ : K 
+           have h1' : ∀ j : Fin r, (Complex.exp (z * ellM φ α b k v L j)) ^ ((lm.2.2 j : ℕ) / 2 ^ J)
+               = Complex.exp ((((lm.2.2 j : ℕ) / 2 ^ J : ℕ) : ℂ) * (z * ellM φ α b k v L j)) := by
+             intro j
+-            rw [← Complex.exp_nat_mul]
++            rw [← bwCexpNatMul]
+           rw [Finset.prod_congr rfl (fun j _ => h1' j), ← Complex.exp_sum Finset.univ]
+           congr 1
+           rw [Finset.mul_sum]
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/est13p.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/est13p.lean
+index fec7017..5e4b134 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/est13p.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/est13p.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsAC
+ import Submission.Work.BW.split_aux
+@@ -1239,7 +1240,7 @@ theorem est13p {K : Type*} [Field K] [NumberField K] {n r : ℕ} {φ : K →+* 
+           have h1' : ∀ j : Fin r, (Complex.exp (z * ellM φ α b k v L j)) ^ ((lm.2.2 j : ℕ) / 2 ^ J)
+               = Complex.exp ((((lm.2.2 j : ℕ) / 2 ^ J : ℕ) : ℂ) * (z * ellM φ α b k v L j)) := by
+             intro j
+-            rw [← Complex.exp_nat_mul]
++            rw [← bwCexpNatMul]
+           rw [Finset.prod_congr rfl (fun j _ => h1' j), ← Complex.exp_sum Finset.univ]
+           congr 1
+           rw [Finset.mul_sum]
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/est14.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/est14.lean
+index b8cb504..e740caf 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/est14.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/est14.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsAC
+ import Submission.Work.BW.est14_defs
+@@ -311,7 +312,7 @@ lemma est14_coeff_le (H : ACHyp φ α b k c v L α' σ ι p) {t0 : ℕ} {t : Fin
+   have hexp17 : (1.7:ℝ) ^ (pT r (dK K) σ) =
+       Real.exp ((pT r (dK K) σ : ℝ) * Real.log 1.7) := by
+     conv_lhs => rw [← Real.exp_log (by norm_num : (0:ℝ) < 1.7)]
+-    rw [← Real.exp_nat_mul]
++    rw [← bwRexpNatMul]
+   rw [norm_mul, norm_mul]
+   calc ‖φ (p lm)‖ * ‖∏ m, Delta (gam b k L (ι m) (fun i => (lm.2.2 i : ℕ))) (t m)‖ *
+         ‖(ulcm (acH K b v) : ℂ) ^ t0‖
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/est14_defs.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/est14_defs.lean
+index 4a4287e..c790c9a 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/est14_defs.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/est14_defs.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsAC
+ 
+@@ -118,9 +119,9 @@ lemma prod_exp_sub {r : ℕ} (a b : Fin r → ℂ) (n : Fin r → ℕ) :
+       (∏ j, Complex.exp (b j) ^ (n j)) *
+         (Complex.exp (∑ j, ((n j : ℂ) * (a j - b j))) - 1) := by
+   have h1 : ∀ j : Fin r, Complex.exp (a j) ^ (n j) = Complex.exp ((n j : ℂ) * a j) :=
+-    fun j => (Complex.exp_nat_mul (a j) (n j)).symm
++    fun j => (bwCexpNatMul (a j) (n j)).symm
+   have h2 : ∀ j : Fin r, Complex.exp (b j) ^ (n j) = Complex.exp ((n j : ℂ) * b j) :=
+-    fun j => (Complex.exp_nat_mul (b j) (n j)).symm
++    fun j => (bwCexpNatMul (b j) (n j)).symm
+   rw [Finset.prod_congr rfl (fun j _ => h1 j), Finset.prod_congr rfl (fun j _ => h2 j)]
+   rw [← Complex.exp_sum, ← Complex.exp_sum]
+   have hsum : (∑ j, (n j : ℂ) * b j) + (∑ j, (n j : ℂ) * (a j - b j))
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/est14_torusbound.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/est14_torusbound.lean
+index 19301ae..883b179 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/est14_torusbound.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/est14_torusbound.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsAC
+ import Submission.Work.BW.est14_defs
+@@ -43,7 +44,7 @@ lemma estTorus_norm_le {r : ℕ} (J : ℕ) (ℓ : Fin r → ℂ) (z : ℂ) (n :
+         = Real.exp (((n j / 2 ^ J : ℕ) : ℝ) * ((z * ℓ j).re)) := by
+     intro j
+     rw [norm_pow, Complex.norm_exp]
+-    exact (Real.exp_nat_mul ((z * ℓ j).re) (n j / 2 ^ J)).symm
++    exact (bwRexpNatMul ((z * ℓ j).re) (n j / 2 ^ J)).symm
+   rw [Finset.prod_congr rfl (fun j _ => h₂ j)]
+   rw [← Real.exp_sum]
+   apply Real.exp_le_exp.mpr
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/est17_acg_mem.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/est17_acg_mem.lean
+index e09f2bc..283268c 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/est17_acg_mem.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/est17_acg_mem.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.Est17Ext
+ import Submission.Work.BW.Qdesc_val_mem
+@@ -69,7 +70,7 @@ end ELmem
+ theorem e17_rhoC_zpow {K : Type*} [Field K] {n r : ℕ} (φ : K →+* ℂ) (α : Fin n → K) (v : ℕ)
+     (Lm : Fin r → Fin n → ℤ) (j : Fin r) (s : ℤ) :
+     Complex.exp (((s : ℂ) / 2) * lamP φ α v Lm j) = (rhoC φ α v Lm j) ^ s := by
+-  rw [rhoC, ← Complex.exp_int_mul (lamP φ α v Lm j / 2) s]
++  rw [rhoC, ← bwCexpIntMul (lamP φ α v Lm j / 2) s]
+   congr 1
+   ring
+ 
+@@ -78,8 +79,8 @@ theorem e17_exp_half_pow {K : Type*} [Field K] {n r : ℕ} (φ : K →+* ℂ) (
+     (Lm : Fin r → Fin n → ℤ) (j : Fin r) (s : ℤ) (n0 : ℕ) :
+     (Complex.exp (((s : ℂ) / 2) * lamP φ α v Lm j)) ^ n0
+       = (rhoC φ α v Lm j) ^ (s * (n0 : ℤ)) := by
+-  rw [← Complex.exp_nat_mul (((s : ℂ) / 2) * lamP φ α v Lm j) n0]
+-  rw [rhoC, ← Complex.exp_int_mul (lamP φ α v Lm j / 2) (s * (n0 : ℤ))]
++  rw [← bwCexpNatMul (((s : ℂ) / 2) * lamP φ α v Lm j) n0]
++  rw [rhoC, ← bwCexpIntMul (lamP φ α v Lm j / 2) (s * (n0 : ℤ))]
+   congr 1
+   push_cast
+   ring
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/est17_finrank.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/est17_finrank.lean
+index b1dc0fd..e76c1e1 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/est17_finrank.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/est17_finrank.lean
+@@ -126,7 +126,7 @@ theorem EL_subset_ksp (φ : K →+* ℂ) (η : Fin r → K) (ρ : Fin r → ℂ)
+     rw [← IntermediateField.coe_toSubfield] at h1
+     rw [IntermediateField.adjoin_toSubfield] at h1
+     exact h1
+-  exact Subfield.closure_induction (p := fun x _ => x ∈ ksp φ ρ)
++  exact Subfield.closure_induction (motive := fun x _ => x ∈ ksp φ ρ)
+     (fun y hy => by
+       rcases hy with hy | hy
+       · obtain ⟨q, rfl⟩ := hy
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/est21_dpbA_coeff_le.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/est21_dpbA_coeff_le.lean
+index 123f78e..c23b94e 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/est21_dpbA_coeff_le.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/est21_dpbA_coeff_le.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsAC
+ import Submission.Work.BW.est13_clean
+@@ -50,7 +51,7 @@ lemma est21_dpbA_coeff_le {K : Type*} [Field K] [NumberField K] {n r : ℕ} {φ
+   have hexp17 : (1.7:ℝ) ^ (pT r (dK K) σ) =
+       Real.exp ((pT r (dK K) σ : ℝ) * Real.log 1.7) := by
+     conv_lhs => rw [← Real.exp_log (by norm_num : (0:ℝ) < 1.7)]
+-    rw [← Real.exp_nat_mul]
++    rw [← bwRexpNatMul]
+   rw [norm_mul, norm_mul]
+   calc ‖φ (p lm)‖ * ‖∏ m, Delta (gam b k L (ι m) (fun i => (lm.2.2 i : ℕ))) (t m)‖ *
+         ‖(ulcm (acH K b v) : ℂ) ^ t0‖
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/est21_dpn_eigfac.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/est21_dpn_eigfac.lean
+index 1389d65..a01482f 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/est21_dpn_eigfac.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/est21_dpn_eigfac.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsAC
+ import Submission.Work.BW.est_gamma_log
+@@ -25,7 +26,7 @@ private lemma norm_pow_div_fact_mul_le {h D : ℝ} (hD : 0 ≤ D) {a g : ℂ} {t
+     exact pow_le_pow_left₀ (norm_nonneg _) ha t
+   have h3 : (Real.exp (h + 1) * D) ^ t = Real.exp (h * (t : ℝ)) * (Real.exp 1 * D) ^ t := by
+     have hassoc : (Real.exp h * Real.exp 1) * D = Real.exp h * (Real.exp 1 * D) := by ring
+-    rw [Real.exp_add, hassoc, mul_pow, ← Real.exp_nat_mul, mul_comm (t : ℝ) h]
++    rw [Real.exp_add, hassoc, mul_pow, ← bwRexpNatMul, mul_comm (t : ℝ) h]
+   have h5 : Real.exp (h * (t : ℝ)) * (Real.exp 1 * D) ^ t / ((t.factorial : ℝ))
+       = Real.exp (h * (t : ℝ)) * ((Real.exp 1 * D) ^ t / ((t.factorial : ℝ))) := by ring
+   have h4 : (Real.exp 1 * D) ^ t / ((t.factorial : ℝ)) ≤ Real.exp (Real.exp 1 * D) :=
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/est21_l_count.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/est21_l_count.lean
+index 48dcf07..d55c687 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/est21_l_count.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/est21_l_count.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsAC
+ import Submission.Work.BW.num_T
+@@ -104,7 +105,7 @@ private lemma est21_aux {r d h n : ℕ} {σ : Fin r → ℝ} (hr : 2 ≤ r) (hd
+       ring
+     linarith [h1, h2, h3.le]
+   calc A ^ n = Real.exp ((n:ℝ) * Real.log A) := by
+-        rw [Real.exp_nat_mul, Real.exp_log hApos]
++        rw [bwRexpNatMul, Real.exp_log hApos]
+     _ ≤ Real.exp (0.432 * (r:ℝ) * (h:ℝ) * pD r d σ) := Real.exp_le_exp.mpr hmain
+     _ = Real.exp (0.027 * (1 / (d:ℝ)) * (pS r d h : ℝ) * pD r d σ) := by
+         congr 1
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/estPi_arith.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/estPi_arith.lean
+index 2094402..04218cd 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/estPi_arith.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/estPi_arith.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ 
+ set_option backward.isDefEq.respectTransparency false
+@@ -89,7 +90,7 @@ private lemma pow_exp_assemble {h : ℕ} {T : ℝ} {N : ℕ} {u : ℝ}
+   have hexp : 1 + u ≤ Real.exp Y := (Real.log_le_iff_le_exp h1u).mp hlog
+   have hpow : (1 + u)^N ≤ Real.exp (N * Y) := by
+     calc (1 + u)^N ≤ (Real.exp Y)^N := pow_le_pow_left₀ (by linarith) hexp N
+-      _ = Real.exp ((N:ℝ) * Y) := by rw [Real.exp_nat_mul]
++      _ = Real.exp ((N:ℝ) * Y) := by rw [bwRexpNatMul]
+   have hYN : (N:ℝ) * Y = (N:ℝ)*((h:ℝ)-1) + T * Real.log 1.7 := by
+     rw [hY]; field_simp
+   have hexpN : Real.exp (N:ℝ) * Real.exp ((N:ℝ)*Y)
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/est_Theta_yu.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/est_Theta_yu.lean
+index 372d6a9..bc0c420 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/est_Theta_yu.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/est_Theta_yu.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsAC
+ import Submission.Work.BW.Theta_eq_taylor_coeff
+@@ -197,7 +198,7 @@ private lemma key_num_aux (b : ℝ) (hb : 0 ≤ b) (k : ℕ) (hk : 1 ≤ k) :
+         _ = (k : ℝ) ^ k / (Real.exp 1) ^ k := by rw [div_pow]
+         _ ≤ ((k.factorial : ℝ)) := by
+             have hexp : Real.exp (k : ℝ) = (Real.exp 1) ^ k := by
+-              simpa only [Nat.cast_mul, Nat.cast_one, mul_one] using Real.exp_nat_mul (1:ℝ) k
++              simpa only [Nat.cast_mul, Nat.cast_one, mul_one] using bwRexpNatMul (1:ℝ) k
+             have hpf := Real.pow_div_factorial_le_exp (k : ℝ) (by positivity) k
+             rw [hexp] at hpf
+             rw [div_le_iff₀ (by positivity : (0:ℝ) < (k.factorial : ℝ))] at hpf
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/est_gamma.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/est_gamma.lean
+index 5ce3ab7..562996e 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/est_gamma.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/est_gamma.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsAC
+ 
+@@ -362,7 +363,7 @@ private lemma est_gamma_aux {K : Type*} [Field K] [NumberField K] {n r : ℕ} {
+   -- `e^{h'(L)} 2^v ≤ e^{h+1}`
+   have hexp : Real.exp (hL b (dK K)) * (2 : ℝ) ^ v ≤ Real.exp ((acH K b v : ℝ) + 1) := by
+     have h2 : (2 : ℝ) ^ v = Real.exp ((v : ℝ) * Real.log 2) := by
+-      rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
++      rw [bwRexpNatMul, Real.exp_log (by norm_num)]
+     rw [h2, ← Real.exp_add]
+     apply Real.exp_le_exp.mpr
+     have hx0 : 0 ≤ hL b (dK K) + (v : ℝ) * Real.log 2 := by
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/est_gamma_log.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/est_gamma_log.lean
+index 784e32b..8de08f5 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/est_gamma_log.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/est_gamma_log.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsAC
+ import Submission.Work.BW.est_gamma
+@@ -127,7 +128,7 @@ private lemma est_gamma_aux_gen {K : Type*} [Field K] [NumberField K] {n r : ℕ
+   -- `e^{h'(L)} 2^v ≤ e^{h+1}`
+   have hexp : Real.exp (hL b (dK K)) * (2 : ℝ) ^ v ≤ Real.exp ((acH K b v : ℝ) + 1) := by
+     have h2 : (2 : ℝ) ^ v = Real.exp ((v : ℝ) * Real.log 2) := by
+-      rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
++      rw [bwRexpNatMul, Real.exp_log (by norm_num)]
+     rw [h2, ← Real.exp_add]
+     apply Real.exp_le_exp.mpr
+     have hx0 : 0 ≤ hL b (dK K) + (v : ℝ) * Real.log 2 := by
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/even_step_Y.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/even_step_Y.lean
+index 3213779..a449d4b 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/even_step_Y.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/even_step_Y.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.even_step_defs
+ 
+@@ -276,7 +277,7 @@ private lemma bprodOdd_ratio_pow_le (R : ℝ) (X Tp : ℕ) (l : ℤ) (z : ℂ) (
+   have hKpow : K ^ (Tp + 1) = Real.exp (((Tp : ℝ) + 1) * Real.log K) := by
+     have h1 : ((Tp + 1 : ℕ) : ℝ) = (Tp : ℝ) + 1 := by push_cast; ring
+     conv_lhs => rw [show K = Real.exp (Real.log K) from (Real.exp_log hKpos).symm]
+-    rw [← Real.exp_nat_mul, h1]
++    rw [← bwRexpNatMul, h1]
+   have hKle : K ^ (Tp + 1) ≤
+       Real.exp (((Tp : ℝ) + 1) * ((X : ℝ) + 2 * Real.log (X : ℝ) + 3)) := by
+     rw [hKpow, Real.exp_le_exp]
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/exists_det_submatrix_ne_zero.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/exists_det_submatrix_ne_zero.lean
+index 2deba19..6553414 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/exists_det_submatrix_ne_zero.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/exists_det_submatrix_ne_zero.lean
+@@ -40,7 +40,7 @@ theorem exists_det_submatrix_ne_zero {K : Type*} [Field K] {ρ r : ℕ}
+     have := LinearIndependent.rank_matrix h
+     simpa using this
+   have hfin : Module.finrank K (Submodule.span K (Set.range A.col)) = ρ := by
+-    rw [← Matrix.rank_eq_finrank_span_cols A, hrank]
++    rw [Matrix.finrank_span_range_col A, hrank]
+   obtain ⟨J, hJ, hli⟩ :=
+     exists_finset_card_finrank_linearIndepOn (v := A.col) hfin
+   exact ⟨J, hJ, det_submatrix_ne_zero_of_linearIndepOn A J hJ hli⟩
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/exists_prime_house_condition.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/exists_prime_house_condition.lean
+index 8a9934e..463df79 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/exists_prime_house_condition.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/exists_prime_house_condition.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ 
+ set_option backward.isDefEq.respectTransparency false
+@@ -17,12 +18,12 @@ lemma exp_sub_one_le_mul_exp (s : ℝ) (_hs : 0 ≤ s) :
+     _ = s * Real.exp s := by ring
+ 
+ lemma exp_two_lt_nine : Real.exp 2 < 9 := by
+-  have hsq : Real.exp 2 = Real.exp 1 ^ 2 := by simpa using Real.exp_nat_mul (1:ℝ) 2
++  have hsq : Real.exp 2 = Real.exp 1 ^ 2 := by simpa using bwRexpNatMul (1:ℝ) 2
+   rw [hsq]; nlinarith [Real.exp_one_lt_three, Real.exp_pos 1]
+ 
+ lemma exp_half_lt_two : Real.exp (1/2) < 2 := by
+   have hsq : Real.exp (1/2)^2 = Real.exp 1 := by
+-    simpa using (Real.exp_nat_mul (1/2) 2).symm
++    simpa using (bwRexpNatMul (1/2) 2).symm
+   have hlt : Real.exp (1/2)^2 < 4 := by rw [hsq]; linarith [Real.exp_one_lt_three]
+   have := Real.exp_pos (1/2); nlinarith [hlt, this]
+ 
+@@ -125,7 +126,7 @@ theorem exists_prime_house_condition (D n : ℕ) (hD : 0 < D) (hn : 0 < n) (hnD
+   intro k _hk_pos hk_le
+   have hkn : (k:ℝ) ≤ (n:ℝ) := by exact_mod_cast hk_le
+   have hk1b : (Real.exp a)^(k*p) ≤ Real.exp u := by
+-    rw [← Real.exp_nat_mul, Real.exp_le_exp, hu, hL, ha]
++    rw [← bwRexpNatMul, Real.exp_le_exp, hu, hL, ha]
+     push_cast
+     have hpos : (0:ℝ) ≤ (p:ℝ) * (1/(9*(D:ℝ)^2)) := by positivity
+     calc ((k:ℝ) * (p:ℝ)) * (1/(9*(D:ℝ)^2))
+@@ -133,7 +134,7 @@ theorem exists_prime_house_condition (D n : ℕ) (hD : 0 < D) (hn : 0 < n) (hnD
+       _ ≤ (n:ℝ) * ((p:ℝ) * (1/(9*(D:ℝ)^2))) := mul_le_mul_of_nonneg_right hkn hpos
+       _ = ((n:ℝ)/(9*(D:ℝ)^2)) * (p:ℝ) := by ring
+   have hk2b : (Real.exp a)^k ≤ Real.exp L := by
+-    rw [← Real.exp_nat_mul, Real.exp_le_exp, hL, ha]
++    rw [← bwRexpNatMul, Real.exp_le_exp, hL, ha]
+     have hpos : (0:ℝ) ≤ 1/(9*(D:ℝ)^2) := by positivity
+     calc (k:ℝ) * (1/(9*(D:ℝ)^2)) ≤ (n:ℝ) * (1/(9*(D:ℝ)^2)) :=
+           mul_le_mul_of_nonneg_right hkn hpos
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/exists_short_second_element_fixed.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/exists_short_second_element_fixed.lean
+index 6fd28d2..db4c373 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/exists_short_second_element_fixed.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/exists_short_second_element_fixed.lean
+@@ -73,6 +73,7 @@ private lemma cons_not_linearIndependent {n : ℕ} {V : Type*} [AddCommGroup V]
+   intro h
+   exact (linearIndependent_finCons.mp h).2 hx
+ 
++set_option maxHeartbeats 800000 in
+ theorem exists_short_second_element_fixed {K : Type*} [Field K] [NumberField K] {m : ℕ}
+     (φ : K →+* ℂ) (α : Fin m → K) (hα : ∀ i, α i ≠ 0) (ℓ : Fin m → ℂ)
+     (hℓ : ∀ i, Complex.exp (ℓ i) = φ (α i))
+@@ -189,7 +190,7 @@ theorem exists_short_second_element_fixed {K : Type*} [Field K] [NumberField K]
+     set n : ℕ := κ.card with hn
+     let e : Fin n ≃ {i // i ∈ κ} := (Finset.equivFin κ).symm
+     let gg : Fin n → ℂ := fun b => ℓ ((e b : {i // i ∈ κ}) : Fin m)
+-    have hLI_g : LinearIndependent ℚ gg := (linearIndependent_equiv e).mpr hκLI
++    have hLI_g : LinearIndependent ℚ gg := hκLI.comp e e.injective
+     have hx_min : ∀ b : Fin n, twoPiI ∉ Submodule.span ℚ
+         (Set.range (fun b' : {b' : Fin n // (b' : Fin n) ≠ b} => gg b')) := by
+       intro b hmem
+@@ -419,10 +420,13 @@ theorem exists_short_second_element_fixed {K : Type*} [Field K] [NumberField K]
+         push_neg at hdep
+         obtain ⟨g, hg, i, hgi⟩ := hdep
+         have hg0 : g 0 ≠ 0 := by rwa [Subsingleton.elim i 0] at hgi
+-        have h1 : g 0 • ℓ 0 = 0 := by simpa using hg
+-        rcases smul_eq_zero.mp h1 with h | h
+-        · exact absurd h hg0
+-        · exact h
++        have hgCast : algebraMap ℚ ℂ (g 0) ≠ 0 := by
++          intro hc
++          apply hg0
++          apply (algebraMap ℚ ℂ).injective
++          rwa [map_zero]
++        rw [Fintype.sum_unique, Algebra.smul_def] at hg
++        exact (mul_eq_zero.mp hg).resolve_left hgCast
+       exfalso
+       obtain ⟨y₀, _, hy₀θ⟩ := hrank2
+       apply hy₀θ
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/exp_lamP_prod.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/exp_lamP_prod.lean
+index 34827b7..10eba13 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/exp_lamP_prod.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/exp_lamP_prod.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.Defs
+ import Submission.Work.BW.phi_prod_zpow_exp
+@@ -44,7 +45,7 @@ theorem lamP_sum {K : Type*} [Field K] {n r ρ : ℕ} (φ : K →+* ℂ) (α : F
+ 
+ *Proof:* `lamP φ α v Q j = ∑_a (A_ja : ℂ) * lamP φ α v L a` (linearity in the matrix, via
+ `Finset.sum_comm` and `Int.cast_sum`/`Int.cast_mul`), then `Complex.exp_sum`,
+-`Complex.exp_int_mul`, `map_prod`, `map_zpow₀` (as in
++`bwCexpIntMul`, `map_prod`, `map_zpow₀` (as in
+ `Submission.Work.BW.phi_prod_zpow_exp`), and `Finset.prod_ne_zero_iff`/`zpow_ne_zero`. -/
+ theorem exp_lamP_prod {K : Type*} [Field K] {n r ρ : ℕ} (φ : K →+* ℂ) (α : Fin n → K)
+     (v : ℕ) (L : Fin r → Fin n → ℤ) (A : Fin ρ → Fin r → ℤ) (Q : Fin ρ → Fin n → ℤ)
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/exp_ratio_le.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/exp_ratio_le.lean
+index d754913..d5fbf73 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/exp_ratio_le.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/exp_ratio_le.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ 
+ set_option backward.isDefEq.respectTransparency false
+@@ -22,7 +23,7 @@ theorem exp_ratio_le {h r : ℕ} (hh : 19 ≤ h) (hr : 2 ≤ r) :
+       nlinarith [Real.exp_pos 1, h1]
+     have hp : Real.exp (h:ℝ) = (Real.exp 1)^h := by
+       rw [show (h:ℝ) = (h:ℝ) * 1 by ring]
+-      exact Real.exp_nat_mul 1 h
++      exact bwRexpNatMul 1 h
+     rw [Real.exp_add, hp]
+     calc (Real.exp 1)^h * Real.exp 2 ≤ (3:ℝ)^h * 9 := by gcongr
+       _ = (3:ℝ)^(h+2) := by rw [pow_add]; norm_num
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/extrap_half_step.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/extrap_half_step.lean
+index 17d8d6a..5364ddb 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/extrap_half_step.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/extrap_half_step.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsAC
+ import Submission.Work.BW.num19_half
+@@ -62,7 +63,7 @@ private lemma one_div_sq_le_exp3 (X : ℕ) (hX : 1 ≤ X) :
+     have := Real.add_one_le_exp (1/(X:ℝ)); linarith
+   calc (1 + 1/(X:ℝ)) ^ (2*X+1) ≤ (Real.exp (1/(X:ℝ))) ^ (2*X+1) :=
+         pow_le_pow_left₀ (by positivity) h1 _
+-    _ = Real.exp (((2*X+1 : ℕ) : ℝ) * (1/(X:ℝ))) := by rw [← Real.exp_nat_mul]
++    _ = Real.exp (((2*X+1 : ℕ) : ℝ) * (1/(X:ℝ))) := by rw [← bwRexpNatMul]
+     _ ≤ Real.exp 3 := by
+         apply Real.exp_le_exp.mpr
+         have hm : (((2*X+1 : ℕ)) : ℝ) = 2*(X:ℝ)+1 := by push_cast; ring
+@@ -103,7 +104,7 @@ private lemma bprod_pow_le_exp' (X Tp : ℕ) (x : ℝ) (hX : 1 ≤ X) (hx : |x|
+         = (Real.exp (Real.log ((1 + 1/(X:ℝ))/7.2))) ^ ((2*X+1)*(Tp+1)) := by
+           rw [Real.exp_log hqpos]
+       _ = Real.exp ((((2*X+1)*(Tp+1) : ℕ) : ℝ) * Real.log ((1 + 1/(X:ℝ))/7.2)) := by
+-          rw [← Real.exp_nat_mul]
++          rw [← bwRexpNatMul]
+       _ ≤ Real.exp (-((2*(X:ℝ)+1) * ((Tp:ℝ)+1) * Real.log 7.2) + 3*((Tp:ℝ)+1)) := by
+           apply Real.exp_le_exp.mpr
+           rw [hm]
+@@ -191,9 +192,9 @@ private lemma bprod_ratio_pow_le' (X Tp : ℕ) (x : ℝ) (z : ℂ) (l : ℤ) (η
+         have hcast : (((Tp+1 : ℕ)) : ℝ) = (Tp:ℝ) + 1 := by push_cast; ring
+         have h1 : C^(Tp+1) = Real.exp (((Tp:ℝ)+1) * Real.log C) := by
+           conv_lhs => rw [show C = Real.exp (Real.log C) from (Real.exp_log hCpos).symm]
+-          rw [← hcast, ← Real.exp_nat_mul]
++          rw [← hcast, ← bwRexpNatMul]
+         have h2 : (Real.exp 3)^(Tp+1) = Real.exp (((Tp:ℝ)+1)*3) := by
+-          rw [← hcast, ← Real.exp_nat_mul]
++          rw [← hcast, ← bwRexpNatMul]
+         rw [mul_pow, mul_pow, norm_pow, h1, h2, ← Real.exp_add]
+         congr 1
+         ring
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/extrap_int_step.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/extrap_int_step.lean
+index 1db3429..109d7bd 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/extrap_int_step.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/extrap_int_step.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsAC
+ import Submission.Work.BW.extrap_core
+@@ -578,7 +579,7 @@ theorem extrap_int_step {K : Type*} [Field K] [NumberField K] {n r : ℕ} {φ :
+         _ = (max ((|s| : ℤ) : ℝ) (Sp : ℝ) / (7.2 * (Sp : ℝ))) ^ ((2 * Sp + 1) * (Tp + 1)) := by
+             rw [pow_mul]
+         _ = Real.exp (-W) := by
+-            rw [hWval, hAeq, ← Real.exp_nat_mul]
++            rw [hWval, hAeq, ← bwRexpNatMul]
+             congr 1
+             push_cast
+             ring
+@@ -624,7 +625,7 @@ theorem extrap_int_step {K : Type*} [Field K] [NumberField K] {n r : ℕ} {φ :
+             have key : ((2 * Real.pi * (1 / 3))⁻¹ * (1 - (1 / 3 : ℝ))⁻¹ ^ 2 * (Sp : ℝ) ^ 2 *
+                 Real.exp (2 * (Sp : ℝ)) *
+                 (max 1 (((|s| : ℤ) : ℝ) / (Sp : ℝ))) ^ (2 * (Sp : ℝ) + 1)) ^ (Tp + 1) = Real.exp Y := by
+-              rw [hYval, ← Real.exp_log hY24pos, ← Real.exp_nat_mul]
++              rw [hYval, ← Real.exp_log hY24pos, ← bwRexpNatMul]
+               congr 1
+               push_cast
+               ring
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/factorial_pow_ge.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/factorial_pow_ge.lean
+index 935e25f..5ba5423 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/factorial_pow_ge.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/factorial_pow_ge.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ 
+ set_option backward.isDefEq.respectTransparency false
+@@ -47,7 +48,7 @@ lemma factorial_pow_ge_key_ratio (r : ℕ) (s : ℝ) (hs : 0 < s)
+     have hh : (1 + 11.75 / s) - 1 = 11.75 / s := by ring
+     linarith [h, hh]
+   have hstep1 : (1 + 11.75 / s) ^ r ≤ Real.exp (11.75 * (r : ℝ) / s) := by
+-    rw [← Real.exp_log hx, ← Real.exp_nat_mul]
++    rw [← Real.exp_log hx, ← bwRexpNatMul]
+     apply Real.exp_le_exp.2
+     have hm := mul_le_mul_of_nonneg_left hlog (Nat.cast_nonneg r)
+     simpa [mul_div_assoc, mul_comm, mul_left_comm, mul_assoc] using hm
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/fejer_cosFourier_tail_ge.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/fejer_cosFourier_tail_ge.lean
+index 375a103..9705caf 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/fejer_cosFourier_tail_ge.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/fejer_cosFourier_tail_ge.lean
+@@ -8,6 +8,8 @@ set_option backward.isDefEq.respectTransparency false
+ set_option backward.isDefEq.respectTransparency.instanceSearchTypes false
+ set_option backward.isDefEq.respectTransparency.types false
+ 
++set_option maxHeartbeats 1600000
++
+ namespace Work.BW
+ 
+ open Finset
+@@ -48,11 +50,10 @@ theorem fejer_cosFourier_tail_ge {ε : ℝ} (hε0 : 0 ≤ ε) (hε1 : ε < 1) (K
+   intro k hk
+   rw [show (2:ℝ)*Real.pi*(k:ℝ)*ψ = 2*Real.pi*((k:ℝ)*ψ) by ring,
+     cosFourier_sub_cos hε0 hε1 ((k:ℝ)*ψ)]
+-  congr 1
++  apply congrArg (fun x : ℝ => fejerW K k * Real.cos (2*Real.pi*(k:ℝ)*θ) * x)
+   apply tsum_congr
+   intro m
+-  rw [tailCoeff]
+-  congr 1
+-  ring
++  rw [tailCoeff, show (2:ℝ)*Real.pi*(k:ℝ)*(((m:ℝ)+2)*ψ) =
++    2*Real.pi*((m:ℝ)+2)*((k:ℝ)*ψ) by ring]
+ 
+ end Work.BW
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/fejer_cos_series_ge.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/fejer_cos_series_ge.lean
+index 2091a33..ff77ee9 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/fejer_cos_series_ge.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/fejer_cos_series_ge.lean
+@@ -17,6 +17,8 @@ This is the special case of the Fejér cross-correlation inequality `Work.BW.fej
+ in which the second cosine series is the single point mass at `0`.
+ -/
+ 
++set_option maxHeartbeats 2000000
++
+ namespace Work.BW
+ 
+ open Finset
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/finrank_Kimg.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/finrank_Kimg.lean
+index 9212075..71b436a 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/finrank_Kimg.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/finrank_Kimg.lean
+@@ -24,6 +24,9 @@ We prove `[L : Kimg φ ρ] = 2 ^ r` in two steps.
+   inductive description of the `ℚ`-adjoin.
+ -/
+ 
++set_option maxHeartbeats 1600000
++set_option synthInstance.maxHeartbeats 160000
++
+ namespace Work.BW
+ 
+ open Complex
+@@ -135,9 +138,11 @@ theorem inv_mem_monoSpan {η : Fin r → K} (hρ : ∀ j, ρ j ^ 2 = φ (η j))
+       rw [hp]
+       exact minpoly.coeff_zero_ne_zero (IsIntegral.of_finite ↥(Kimg φ ρ) y) hy0
+     have hrel : y * aeval y (Polynomial.divX p) = -(algebraMap ↥(Kimg φ ρ) (EL φ ρ) (p.coeff 0)) := by
+-      have h := minpoly.aeval (A := ↥(Kimg φ ρ)) y
+-      rw [← hp, ← Polynomial.X_mul_divX_add p, map_add, Polynomial.aeval_mul,
+-        Polynomial.aeval_X, Polynomial.aeval_C] at h
++      let ι : ↥(Kimg φ ρ) →+* EL φ ρ := algebraMap _ _
++      have hz : Polynomial.eval₂ ι y p = 0 := minpoly.aeval (A := ↥(Kimg φ ρ)) y
++      have h := congrArg (fun q : Polynomial ↥(Kimg φ ρ) => Polynomial.eval₂ ι y q)
++        (Polynomial.X_mul_divX_add p)
++      rw [Polynomial.eval₂_add, Polynomial.eval₂_mul, Polynomial.eval₂_X, Polynomial.eval₂_C, hz] at h
+       exact add_eq_zero_iff_eq_neg.mp h
+     have hw : aeval y (Polynomial.divX p) ∈ monoSpan φ ρ := haeval _
+     have hmem : -((p.coeff 0)⁻¹ • aeval y (Polynomial.divX p)) ∈ monoSpan φ ρ :=
+@@ -170,7 +175,7 @@ theorem monoSpan_eq_top {η : Fin r → K} (hρ : ∀ j, ρ j ^ 2 = φ (η j)) [
+       ∃ (h : x ∈ EL φ ρ), (⟨x, h⟩ : EL φ ρ) ∈ monoSpan φ ρ := by
+     intro x hx
+     refine Subfield.closure_induction
+-      (p := fun z _ => ∃ (h : z ∈ EL φ ρ), (⟨z, h⟩ : EL φ ρ) ∈ monoSpan φ ρ)
++      (motive := fun z _ => ∃ (h : z ∈ EL φ ρ), (⟨z, h⟩ : EL φ ρ) ∈ monoSpan φ ρ)
+       ?_ ?_ ?_ ?_ ?_ ?_ hx
+     · -- the generators
+       rintro z (⟨q, rfl⟩ | hz)
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/finrank_ker_mLie.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/finrank_ker_mLie.lean
+index a179204..72c0bac 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/finrank_ker_mLie.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/finrank_ker_mLie.lean
+@@ -6,6 +6,8 @@ set_option backward.isDefEq.respectTransparency false
+ set_option backward.isDefEq.respectTransparency.instanceSearchTypes false
+ set_option backward.isDefEq.respectTransparency.types false
+ 
++set_option synthInstance.maxHeartbeats 160000
++
+ namespace Work.BW
+ 
+ /-- Base change of linear independence along `ℚ → ℂ`: if the rows of an integer matrix `M` are
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/finrank_ker_mulVecLin_fin.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/finrank_ker_mulVecLin_fin.lean
+index 44e42f5..176d7cf 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/finrank_ker_mulVecLin_fin.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/finrank_ker_mulVecLin_fin.lean
+@@ -19,7 +19,7 @@ theorem finrank_ker_mulVecLin_fin {F : Type*} [Field F] {M N : ℕ} (a : Fin M 
+   have hrow : LinearIndependent F (Matrix.of a).row := hind
+   -- Hence the range of `mulVecLin` has dimension `M`.
+   have hrank : Module.finrank F (LinearMap.range ((Matrix.of a).mulVecLin)) = M := by
+-    show (Matrix.of a).rank = M
++    rw [Matrix.finrank_range_mulVecLin]
+     rw [LinearIndependent.rank_matrix hrow, Fintype.card_fin]
+   -- Rank-nullity applied to `mulVecLin`.
+   have hrk := LinearMap.finrank_range_add_finrank_ker (f := (Matrix.of a).mulVecLin)
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/isometricAux/slab_convex_symm_closed.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/isometricAux/slab_convex_symm_closed.lean
+index 03a1c92..8d8ea03 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/isometricAux/slab_convex_symm_closed.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/isometricAux/slab_convex_symm_closed.lean
+@@ -4,6 +4,10 @@ set_option backward.isDefEq.respectTransparency false
+ set_option backward.isDefEq.respectTransparency.instanceSearchTypes false
+ set_option backward.isDefEq.respectTransparency.types false
+ 
++open scoped Pointwise
++
++set_option maxHeartbeats 1600000
++
+ namespace Work.BW.isometricAux
+ 
+ open Matrix
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/isometricDelta.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/isometricDelta.lean
+index 5ec7e5d..05337f4 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/isometricDelta.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/isometricDelta.lean
+@@ -24,7 +24,7 @@ integrals of the indicator of the unit cube.
+ namespace Work.BW
+ 
+ open MeasureTheory Matrix
+-open scoped ENNReal
++open scoped ENNReal Pointwise
+ 
+ /-! ## Elementary helpers -/
+ 
+@@ -170,6 +170,9 @@ theorem isometricDelta {n k : ℕ} (B : Matrix (Fin n) (Fin k) ℝ) (hB : B.tran
+     {p | p.2 ∈ box ∧ ∀ i, |(B.mulVec p.1 + Bp.mulVec p.2) i| ≤ 1/2} with hSdef
+   have hSmeas : MeasurableSet S := by
+     rw [hSdef]
++    change MeasurableSet (Prod.snd ⁻¹' box ∩
++      (fun p : (Fin k → ℝ) × (Fin (n-k) → ℝ) => B.mulVec p.1 + Bp.mulVec p.2) ⁻¹'
++        {z : Fin n → ℝ | ∀ i, |z i| ≤ 1/2})
+     refine MeasurableSet.inter ?_ ?_
+     · exact hboxmeas.preimage continuous_snd.measurable
+     · exact (hcle.preimage hcont).measurableSet
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/kcb_lattice_instances.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/kcb_lattice_instances.lean
+index cc0faa5..74e8d1e 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/kcb_lattice_instances.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/kcb_lattice_instances.lean
+@@ -19,6 +19,8 @@ set_option backward.isDefEq.respectTransparency.types false
+ 
+ set_option maxHeartbeats 1000000
+ 
++set_option synthInstance.maxHeartbeats 160000
++
+ namespace Work.BW
+ 
+ open NumberField
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/kerZ_param.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/kerZ_param.lean
+index 7af8412..969cc80 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/kerZ_param.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/kerZ_param.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsMult
+ import Submission.Work.BW.rowLat_split
+@@ -80,7 +81,7 @@ lemma param_of_split {N ρ : ℕ} (M : Matrix (Fin ρ) (Fin N) ℤ)
+             (fun i => (M j i : ℂ) * z i)
+       _ = ∏ i : Fin N, y i ^ (M j i) := by
+           refine Finset.prod_congr rfl (fun i _ => ?_)
+-          rw [Complex.exp_int_mul, hz i]
++          rw [bwCexpIntMul, hz i]
+       _ = 1 := hy1 j
+   choose w hwval using hw
+   -- the complexified matrices
+@@ -152,7 +153,7 @@ lemma param_of_split {N ρ : ℕ} (M : Matrix (Fin ρ) (Fin N) ℤ)
+             (fun k => (C i k : ℂ) * (∑ i' : Fin N, (P k i' : ℂ) * z i'))
+     _ = ∏ k : Fin (N - ρ), (Complex.exp (∑ i' : Fin N, (P k i' : ℂ) * z i')) ^ (C i k) := by
+           refine Finset.prod_congr rfl (fun k _ => ?_)
+-          rw [Complex.exp_int_mul]
++          rw [bwCexpIntMul]
+ 
+ /-- **Splitting of the kernel lattice.** If `M * S = 1` then the kernel of `M` is a direct
+ summand with a `ℤ`-basis of `N - ρ` elements: there are matrices `C`, `P` with `M * C = 0` and
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/ker_c_eq_span_B.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/ker_c_eq_span_B.lean
+index 62927ba..bcd461a 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/ker_c_eq_span_B.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/ker_c_eq_span_B.lean
+@@ -46,8 +46,8 @@ theorem ker_c_eq_span_B {r : ℕ} (c : Fin (r - 1) → Fin r → ℚ) (hc : Line
+     funext m
+     simpa [Bq] using hcB m
+   have hfinrange : Module.finrank ℚ (LinearMap.range f) = r - 1 := by
+-    change M.rank = r - 1
+-    exact hrank
++    change Module.finrank ℚ M.mulVecLin.range = r - 1
++    exact (Matrix.finrank_range_mulVecLin M).trans hrank
+   -- Rank-nullity forces the kernel to be one-dimensional.
+   have hnull : Module.finrank ℚ (LinearMap.ker f) = 1 := by
+     have hrn := LinearMap.finrank_range_add_finrank_ker f
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/kummer_bh_data.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/kummer_bh_data.lean
+index 8350bd2..79ff8bf 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/kummer_bh_data.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/kummer_bh_data.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.kummer_state
+ import Submission.Work.BW.kummer_minkowski_basis
+@@ -75,7 +76,7 @@ lemma kummer_exp_state_col {n : ℕ} {φ : K →+* ℂ} {α : Fin n → K} {s :
+   · rw [map_prod]
+     exact Finset.prod_congr rfl fun l _ => (map_zpow₀ φ (s.β l) (U l j)).symm
+   · refine Finset.prod_congr rfl fun l _ => ?_
+-    rw [Complex.exp_int_mul, hexp l]
++    rw [bwCexpIntMul, hexp l]
+ 
+ /-- `(t⁻¹)^n * t^{n-1} = t⁻¹` for `t ≠ 0` and `n ≥ 1`. -/
+ lemma inv_pow_mul_pow_pred {t : ℝ} (ht : t ≠ 0) {n : ℕ} (hn : 0 < n) :
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/kummer_logHeight_le.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/kummer_logHeight_le.lean
+index ff5a56e..6651ac5 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/kummer_logHeight_le.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/kummer_logHeight_le.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.logHeight_prod_zpow_le
+ 
+@@ -13,7 +14,7 @@ open Complex
+ lemma exp_sum_int_mul_log {n : ℕ} (w : Fin n → ℂ) (hw : ∀ i, w i ≠ 0) (c : Fin n → ℤ) :
+     Complex.exp (∑ i, (c i : ℂ) * Complex.log (w i)) = ∏ i, w i ^ c i := by
+   rw [Complex.exp_sum]
+-  exact Finset.prod_congr rfl fun i _ => by rw [Complex.exp_int_mul, Complex.exp_log (hw i)]
++  exact Finset.prod_congr rfl fun i _ => by rw [bwCexpIntMul, Complex.exp_log (hw i)]
+ 
+ /-- If `Complex.exp (2⁻ᵛ * ∑ᵢ Lᵢ log (φ (αᵢ))) = φ β` with all `αᵢ ≠ 0`, then the `2^v`-th
+ power of `β` is the monomial `∏ᵢ αᵢ^{Lᵢ}`: raising the hypothesis to the `2^v`-th power kills
+@@ -29,7 +30,7 @@ lemma pow_eq_prod_of_exp {K : Type*} [Field K] (φ : K →+* ℂ) {n : ℕ} (α
+     exact Finset.prod_congr rfl fun i _ => (map_zpow₀ φ (α i) (L i)).symm
+   have hkey : Complex.exp (∑ i, (L i : ℂ) * Complex.log (φ (α i))) = (φ β) ^ (2 ^ v) := by
+     have hne : ((2 : ℂ) ^ v) ≠ 0 := pow_ne_zero _ (by norm_num)
+-    have hstep := Complex.exp_nat_mul
++    have hstep := bwCexpNatMul
+       (((2 : ℂ) ^ v)⁻¹ * ∑ i, (L i : ℂ) * Complex.log (φ (α i))) (2 ^ v)
+     have hXV : ((2 ^ v : ℕ) : ℂ) * (((2 : ℂ) ^ v)⁻¹ * ∑ i, (L i : ℂ) * Complex.log (φ (α i)))
+         = ∑ i, (L i : ℂ) * Complex.log (φ (α i)) := by
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/kummer_odd_step.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/kummer_odd_step.lean
+index 757011b..a4d9b76 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/kummer_odd_step.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/kummer_odd_step.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsAC
+ import Submission.Work.BW.kummer_indep
+@@ -288,7 +289,7 @@ theorem kummer_odd_step {K : Type*} [Field K] [NumberField K] {n r : ℕ} {φ :
+   have hρ : ∀ j, ρ j ^ 2 = φ (α' j) := by
+     intro j
+     have h2 : (((2 : ℕ) : ℂ)) * (lamP φ α v L j / 2) = lamP φ α v L j := by ring
+-    have he := Complex.exp_nat_mul (lamP φ α v L j / 2) 2
++    have he := bwCexpNatMul (lamP φ α v L j / 2) 2
+     rw [h2] at he
+     rw [hρdef, ← he, hexp j]
+   -- (5) `s` odd: `s = 2m+1`
+@@ -300,7 +301,7 @@ theorem kummer_odd_step {K : Type*} [Field K] [NumberField K] {n r : ℕ} {φ :
+     have h1 : (s : ℂ) / 2 * lamP φ α v L j
+         = (m : ℂ) * lamP φ α v L j + lamP φ α v L j / 2 := by
+       rw [hm]; push_cast; ring
+-    rw [h1, Complex.exp_add, Complex.exp_int_mul, hρdef, hexp j]
++    rw [h1, Complex.exp_add, bwCexpIntMul, hρdef, hexp j]
+   have hC1 : ∀ ε' : Fin r → Fin 2, C ε' =
+       ∏ j, (Complex.exp ((s : ℂ) / 2 * lamP φ α v L j)) ^ (ε' j : ℕ) := by
+     intro ε'
+@@ -310,7 +311,7 @@ theorem kummer_odd_step {K : Type*} [Field K] [NumberField K] {n r : ℕ} {φ :
+     intro j _
+     rw [show (s : ℂ) / 2 * (((ε' j : ℕ) : ℂ) * lamP φ α v L j)
+         = (((ε' j : ℕ) : ℂ)) * ((s : ℂ) / 2 * lamP φ α v L j) by ring]
+-    rw [← Complex.exp_nat_mul]
++    rw [← bwCexpNatMul]
+   have hC2 : ∀ ε' : Fin r → Fin 2, C ε' =
+       (∏ j, ((φ (α' j)) ^ m) ^ (ε' j : ℕ)) * (∏ j, ρ j ^ (ε' j : ℕ)) := by
+     intro ε'
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/kummer_state.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/kummer_state.lean
+index 6f921ba..c52c6df 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/kummer_state.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/kummer_state.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import ChallengeDeps
+ import Submission.Work.BW.Defs
+@@ -20,6 +21,8 @@ column can be replaced (Kummer descent), and Minkowski's second inequality combi
+ height lower bound `hLeh` bounds `v`.  At the stopping state one of two constructions gives `BH`.
+ -/
+ 
++set_option maxHeartbeats 1600000
++
+ namespace Work.BW
+ 
+ open Complex
+@@ -294,7 +297,7 @@ theorem step_exists (φ : K →+* ℂ) (α : Fin n → K) (hα : ∀ i, α i ≠
+         = φ (∏ i, (s.β i) ^ (e i : ℕ)) := by
+       rw [map_prod]
+       refine Finset.prod_congr rfl fun i _ => ?_
+-      rw [Complex.exp_nat_mul, map_pow]
++      rw [bwCexpNatMul, map_pow]
+       congr 1
+       exact hs.exp_eq i
+     rw [h2, ← hγ, map_pow]
+@@ -347,10 +350,10 @@ theorem step_exists (φ : K →+* ℂ) (α : Fin n → K) (hα : ∀ i, α i ≠
+       refine Finset.prod_congr rfl fun a _ => ?_
+       rw [map_zpow₀]
+       have h1 : -((t a : ℂ) * L a) = ((-(t a) : ℤ) : ℂ) * L a := by push_cast; ring
+-      rw [h1, Complex.exp_int_mul]
+-      congr 1
+-      rw [hLdef]
+-      exact Complex.exp_log (by rw [← map_zero φ]; exact φ.injective.ne (hα a))
++      have hbase : Complex.exp (L a) = φ (α a) := by
++        rw [hLdef]
++        exact Complex.exp_log (by rw [← map_zero φ]; exact φ.injective.ne (hα a))
++      rw [h1, bwCexpIntMul, hbase]
+     rw [hsplit, hexp1, hexp2, hwγ'', ← map_mul]
+   -- assemble
+   set β' : Fin n → K := fun j => if j = k then γ'' * ∏ a, (α a) ^ (-(t a)) else s.β j with hβ'def
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/layerCakeReduction.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/layerCakeReduction.lean
+index 2a81707..b5eb107 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/layerCakeReduction.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/layerCakeReduction.lean
+@@ -11,6 +11,8 @@ set_option backward.isDefEq.respectTransparency false
+ set_option backward.isDefEq.respectTransparency.instanceSearchTypes false
+ set_option backward.isDefEq.respectTransparency.types false
+ 
++open scoped Pointwise
++
+ namespace Work.BW
+ 
+ open MeasureTheory Set
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/leadingCoeff_le_of_eventually_le.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/leadingCoeff_le_of_eventually_le.lean
+index fb5d8e9..b30ba04 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/leadingCoeff_le_of_eventually_le.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/leadingCoeff_le_of_eventually_le.lean
+@@ -12,7 +12,7 @@ lemma eventually_eval_neg_of_leadingCoeff_neg {f : Polynomial ℚ} (hf : f.leadi
+     ∀ᶠ n : ℕ in Filter.atTop, f.eval (n : ℚ) < 0 := by
+   rcases lt_or_ge 0 f.degree with hdeg | hdeg
+   · have htend : Filter.Tendsto (fun x : ℚ => f.eval x) Filter.atTop Filter.atBot :=
+-      Polynomial.tendsto_atBot_of_leadingCoeff_nonpos f hdeg (le_of_lt hf)
++      Polynomial.tendsto_atBot_of_leadingCoeff_nonpos (P := f) hdeg (le_of_lt hf)
+     exact (htend.comp tendsto_natCast_atTop_atTop).eventually (Filter.Iio_mem_atBot (0 : ℚ))
+   · have hle : f.degree ≤ 0 := hdeg
+     have hnat : f.natDegree = 0 := Polynomial.natDegree_eq_zero_iff_degree_le_zero.mpr hle
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/lehmer_bound.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/lehmer_bound.lean
+index 3c520e2..510ae7a 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/lehmer_bound.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/lehmer_bound.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.Defs
+ import Submission.Work.BW.mahlerMeasure_minpoly_le_logHeight1
+@@ -154,7 +155,7 @@ theorem two_pi_div_le_norm_of_isPrimitiveRoot {K : Type*} [Field K] (φ : K →+
+   have hpoweq : (φ β) ^ n = 1 := by
+     rw [← map_pow, hprim.pow_eq_one, map_one]
+   have hexp : Complex.exp (ℓ * (n : ℂ)) = 1 := by
+-    rw [mul_comm ℓ (n : ℂ), Complex.exp_nat_mul, hℓ, hpoweq]
++    rw [mul_comm ℓ (n : ℂ), bwCexpNatMul, hℓ, hpoweq]
+   obtain ⟨m, hm⟩ := Complex.exp_eq_one_iff.mp hexp
+   have hnne : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
+   have hm0 : m ≠ 0 := by
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/logMoment_le.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/logMoment_le.lean
+index 6ba4925..1a95ad1 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/logMoment_le.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/logMoment_le.lean
+@@ -7,6 +7,8 @@ set_option backward.isDefEq.respectTransparency false
+ set_option backward.isDefEq.respectTransparency.instanceSearchTypes false
+ set_option backward.isDefEq.respectTransparency.types false
+ 
++set_option maxHeartbeats 1600000
++
+ namespace Work.BW
+ 
+ open Finset
+@@ -39,8 +41,7 @@ private lemma log_norm_one_sub_exp_series (ε θ : ℝ) (hε0 : 0 < ε) (hε1 :
+       push_cast
+       ring_nf]
+   rw [hL, hkey]
+-  congr 1
+-  refine tsum_congr (fun m => ?_)
++  refine congrArg Neg.neg (tsum_congr (fun m => ?_))
+   rw [show ((m:ℝ)+1) * (2*Real.pi*(k:ℝ)*θ) = 2*Real.pi*((m:ℝ)+1)*(k:ℝ)*θ from by ring]
+ 
+ /-- The series `∑_m (ε^{m+1}/(m+1)) · (Fejér-weighted cosine sum) ` converges absolutely. -/
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/logMoment_sq_ge_lin.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/logMoment_sq_ge_lin.lean
+index 18029df..116b01a 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/logMoment_sq_ge_lin.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/logMoment_sq_ge_lin.lean
+@@ -12,6 +12,7 @@ namespace Work.BW
+ 
+ open Finset
+ 
++set_option maxHeartbeats 800000 in
+ theorem logMoment_sq_ge_lin {n : ℕ} (ε θ : Fin n → ℝ) (K : ℕ) (hK : 1 ≤ K)
+     (hε0 : ∀ j, 0 < ε j) (hε1 : ∀ j, ε j < 1) :
+     ((K:ℝ)+1)/4 * ∑ j, (ε j)^2 - (∑ j, ε j) * (∑ j, Real.log (1/(1-ε j)))
+@@ -32,16 +33,12 @@ theorem logMoment_sq_ge_lin {n : ℕ} (ε θ : Fin n → ℝ) (K : ℕ) (hK : 1
+     rw [hFk k, ← Finset.sum_neg_distrib]
+     apply Finset.sum_congr rfl
+     intro j hj
+-    rw [cosFourier_eq_log (ε j) (le_of_lt (hε0 j)) (hε1 j) ((k:ℝ)*(θ j)), neg_neg]
+-    congr 1
+-    rw [norm_sub_rev]
+-    congr 1
+-    have hexp : Complex.exp (2*Real.pi*Complex.I*(k:ℂ)*(θ j:ℂ))
+-        = Complex.exp (Complex.I * ↑(2*Real.pi*((k:ℝ)*(θ j)))) := by
+-      congr 1
++    have harg : 2 * Real.pi * Complex.I * (k : ℂ) * (θ j : ℂ)
++        = Complex.I * ↑(2 * Real.pi * ((k : ℝ) * θ j)) := by
+       push_cast
+       ring
+-    rw [hexp]
++    rw [cosFourier_eq_log (ε j) (le_of_lt (hε0 j)) (hε1 j) ((k : ℝ) * θ j), neg_neg,
++      norm_sub_rev, harg]
+   -- the weight is fejerW
+   have hw : ∀ k : ℕ, (1 - (k:ℝ)/((K:ℝ)+1)) = fejerW K k := by
+     intro k
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/log_Y24_le.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/log_Y24_le.lean
+index 1d558d9..6a99ed6 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/log_Y24_le.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/log_Y24_le.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsAC
+ import Submission.Work.BW.num_blaschke_eta
+@@ -59,7 +60,7 @@ theorem log_Y24_le {Sp X : ℝ} (hSp : 608 ≤ Sp) (hX1 : 1 ≤ X) (hX2 : X ≤
+       rw [Real.log_le_iff_le_exp (by norm_num)]
+       have h2 : (2:ℝ) ≤ Real.exp 1 := by have := Real.add_one_le_exp 1; linarith
+       have h3 : (2:ℝ)^10 ≤ (Real.exp 1)^10 := pow_le_pow_left₀ (by norm_num) h2 10
+-      have h4 : Real.exp 10 = (Real.exp 1)^10 := by rw [← Real.exp_nat_mul (1:ℝ) 10]; norm_num
++      have h4 : Real.exp 10 = (Real.exp 1)^10 := by rw [← bwRexpNatMul (1:ℝ) 10]; norm_num
+       rw [h4]; norm_num at h3 ⊢; linarith
+     have := bw_log_le_of_log_le (a := 608) (by norm_num) hSp h608
+     linarith
+@@ -69,7 +70,7 @@ theorem log_Y24_le {Sp X : ℝ} (hSp : 608 ≤ Sp) (hX1 : 1 ≤ X) (hX2 : X ≤
+       rw [Real.log_le_iff_le_exp (by norm_num)]
+       have h2 : (2:ℝ) ≤ Real.exp 1 := by have := Real.add_one_le_exp 1; linarith
+       have h3 : (2:ℝ)^12 ≤ (Real.exp 1)^12 := pow_le_pow_left₀ (by norm_num) h2 12
+-      have h4 : Real.exp 12 = (Real.exp 1)^12 := by rw [← Real.exp_nat_mul (1:ℝ) 12]; norm_num
++      have h4 : Real.exp 12 = (Real.exp 1)^12 := by rw [← bwRexpNatMul (1:ℝ) 12]; norm_num
+       rw [h4]; norm_num at h3 ⊢; linarith
+     have h : (1217:ℝ) ≤ 2*Sp+1 := by linarith
+     have := bw_log_le_of_log_le (a := 1217) (by norm_num) h h1217
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/log_norm_exp_sub_one.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/log_norm_exp_sub_one.lean
+index ab6fc24..e3abc46 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/log_norm_exp_sub_one.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/log_norm_exp_sub_one.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ 
+ set_option backward.isDefEq.respectTransparency false
+@@ -28,7 +29,7 @@ theorem log_norm_exp_sub_one (r : ℝ) (hr0 : 0 ≤ r) (hr1 : r < 1) (θ : ℝ)
+     intro n
+     have hzpow : z ^ (n + 1) = ((r ^ (n + 1) : ℝ) : ℂ) *
+         Complex.exp (((n + 1 : ℕ) : ℂ) * (Complex.I * (θ : ℂ))) := by
+-      rw [hzdef, mul_pow, ← Complex.ofReal_pow r (n + 1), ← Complex.exp_nat_mul]
++      rw [hzdef, mul_pow, ← Complex.ofReal_pow r (n + 1), ← bwCexpNatMul]
+     rw [hzpow, show (↑n + 1 : ℂ) = ((n + 1 : ℕ) : ℂ) from (Nat.cast_add_one n).symm,
+       Complex.div_natCast_re, Complex.mul_re]
+     simp only [Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/log_prod_Delta_le.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/log_prod_Delta_le.lean
+index 2b72677..99efb3e 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/log_prod_Delta_le.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/log_prod_Delta_le.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.norm_Delta_le
+ import Submission.Work.BW.prod_Delta_le
+@@ -64,7 +65,7 @@ lemma prod_exp_one_mul_pow {ι : Type*} [Fintype ι] (y : ι → ℝ) (t : ι 
+         = ∏ i, Real.exp ((t i : ℕ) : ℝ) := by
+           apply Finset.prod_congr rfl
+           intro i _
+-          rw [← Real.exp_nat_mul]
++          rw [← bwRexpNatMul]
+           simp
+       _ = Real.exp (∑ i, (t i : ℝ)) := by simp only [← Real.exp_sum]
+   simp only [mul_pow, Finset.prod_mul_distrib, h1]
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/logb_order_bound_numeric.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/logb_order_bound_numeric.lean
+index 5932149..0b325d3 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/logb_order_bound_numeric.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/logb_order_bound_numeric.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ 
+ set_option backward.isDefEq.respectTransparency false
+@@ -40,7 +41,7 @@ theorem logb_order_bound_numeric (d : ℝ) (hd : 1 ≤ d) :
+     have hexp10 : (1024 : ℝ) < Real.exp 10 := by
+       have h2 : (2:ℝ) < Real.exp 1 := Real.exp_one_gt_two
+       have hp : (2:ℝ)^10 < (Real.exp 1)^10 := pow_lt_pow_left₀ h2 (by norm_num) (by norm_num)
+-      rw [← Real.exp_nat_mul] at hp
++      rw [← bwRexpNatMul] at hp
+       norm_num at hp ⊢
+       exact hp
+     rw [Real.log_lt_iff_lt_exp (by positivity : (0:ℝ) < 120 * Real.pi)]
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/logindep_reduction.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/logindep_reduction.lean
+index 67baca1..fe8109d 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/logindep_reduction.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/logindep_reduction.lean
+@@ -156,9 +156,11 @@ theorem logindep_reduction {K : Type*} [Field K] [NumberField K] {n : ℕ} (φ :
+           exact absurd (Subsingleton.elim b j) hb
+         · intro h
+           exact absurd (Finset.mem_univ j) h
+-      rcases smul_eq_zero.mp h1 with h2 | h2
+-      · exact h2
+-      · exact absurd (by rwa [Subsingleton.elim j i] at h2) hne
++      have hj : Complex.log (φ (α j)) ≠ 0 := by rwa [Subsingleton.elim j i]
++      rw [Algebra.smul_def] at h1
++      apply (algebraMap ℚ ℂ).injective
++      rw [map_zero]
++      exact (mul_eq_zero.mp h1).resolve_right hj
+     simp [lam, hzero]
+   by_cases hn2 : 2 ≤ n
+   · have hn1 : 1 ≤ n := by omega
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/mem_span_extM.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/mem_span_extM.lean
+index ebedf97..3da7813 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/mem_span_extM.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/mem_span_extM.lean
+@@ -28,7 +28,7 @@ theorem mem_span_extM {r N ρ : ℕ} (σ : Fin N → Fin r) (hσ : Function.Inje
+       Submodule.span ℚ (Set.range fun (j : Fin ρ) (i : Fin r) => (extM σ M' j i : ℚ)) := by
+   classical
+   -- The ℚ-linear "extension by zero along `σ`" map `Fin N → ℚ →ₗ[ℚ] Fin r → ℚ`.
+-  set L : (Fin N → ℚ) →ₗ[ℚ] (Fin r → ℚ) := Function.ExtendByZero.linearMap ℚ σ with hL
++  set L : (Fin N → ℚ) →ₗ[ℚ] (Fin r → ℚ) := Function.ExtendByZero.linearMap ℚ ℚ σ with hL
+   set S : Set (Fin r → ℚ) :=
+     Set.range fun (j : Fin ρ) (i : Fin r) => (extM σ M' j i : ℚ) with hS
+   -- The rows of `M'` are mapped to the rows of `extM σ M'`.
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/multiplicity_prop.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/multiplicity_prop.lean
+index a06afe5..47660be 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/multiplicity_prop.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/multiplicity_prop.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsMult
+ import Submission.Work.BW.ellW_B_mem_span
+@@ -430,7 +431,7 @@ lemma ptS_eq_ptTheta {r : ℕ} (ℓ : Fin r → ℂ) :
+   simp only [ptS, ptTheta]
+   congr 1
+   funext i
+-  exact Complex.exp_nat_mul (ℓ i) s
++  exact bwCexpNatMul (ℓ i) s
+ 
+ /-- A sequence that does not increase at every step is nonincreasing on `{0,…,r}`. -/
+ lemma sq_le {r : ℕ} {Sq : ℕ → ℕ} (hSa : ∀ m, m < r → Sq (m + 1) ≤ Sq m)
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/natDegree_le_of_eventually_le_pow.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/natDegree_le_of_eventually_le_pow.lean
+index f285ae6..24c56b5 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/natDegree_le_of_eventually_le_pow.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/natDegree_le_of_eventually_le_pow.lean
+@@ -29,7 +29,7 @@ theorem natDegree_le_of_eventually_le_pow {p : Polynomial ℚ} {n : ℕ} {C : 
+     by_contra hle'
+     have hle : p.leadingCoeff ≤ 0 := le_of_not_gt hle'
+     have hb : Tendsto (fun x : ℚ => p.eval x) atTop atBot :=
+-      Polynomial.tendsto_atBot_of_leadingCoeff_nonpos p hdeg_pos hle
++      Polynomial.tendsto_atBot_of_leadingCoeff_nonpos (P := p) hdeg_pos hle
+     have hb2 : ∀ᶠ t : ℕ in atTop, p.eval (t : ℚ) < 0 :=
+       (hb.comp tendsto_natCast_atTop_atTop).eventually (Filter.eventually_lt_atBot (0 : ℚ))
+     obtain ⟨M, hM⟩ := Filter.eventually_atTop.mp hb2
+@@ -51,7 +51,7 @@ theorem natDegree_le_of_eventually_le_pow {p : Polynomial ℚ} {n : ℕ} {C : 
+     Polynomial.natDegree_pos_iff_degree_pos.mp (by rw [hq_deg]; omega)
+   have hq_tendsto :
+       Tendsto (fun t : ℕ => (p - Polynomial.C C * Polynomial.X ^ n).eval (t : ℚ)) atTop atTop :=
+-    (Polynomial.tendsto_atTop_of_leadingCoeff_nonneg (p - Polynomial.C C * Polynomial.X ^ n)
++    (Polynomial.tendsto_atTop_of_leadingCoeff_nonneg (P := (p - Polynomial.C C * Polynomial.X ^ n))
+       hq_deg_pos (by rw [hq_lc]; exact le_of_lt hlc_pos)).comp
+         tendsto_natCast_atTop_atTop
+   have hev_pos :
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/nonreciprocal_measure_gt.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/nonreciprocal_measure_gt.lean
+index 0f47002..8ac628c 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/nonreciprocal_measure_gt.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/nonreciprocal_measure_gt.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.roots_facts
+ import Submission.Work.BW.pow_sum_roots_int
+@@ -145,10 +146,10 @@ private theorem nrm_exp_sq_inv_pow (x : ℝ) (hx : 0 < x) (m : ℕ) :
+     ((x ^ 2)⁻¹) ^ m = Real.exp (-(2 * (m : ℝ) * Real.log x)) := by
+   have h2 : x ^ 2 = Real.exp (2 * Real.log x) := by
+     have h : Real.exp (2 * Real.log x) = x ^ 2 := by
+-      rw [show (2 : ℝ) * Real.log x = ((2 : ℕ) : ℝ) * Real.log x by norm_num, Real.exp_nat_mul,
++      rw [show (2 : ℝ) * Real.log x = ((2 : ℕ) : ℝ) * Real.log x by norm_num, bwRexpNatMul,
+         Real.exp_log hx]
+     exact h.symm
+-  rw [h2, ← Real.exp_neg, ← Real.exp_nat_mul]
++  rw [h2, ← Real.exp_neg, ← bwRexpNatMul]
+   congr 1
+   ring
+ 
+@@ -211,7 +212,7 @@ private theorem nrm_pow_sum_sub_inv_bound (S : Multiset ℂ) (δ : ℝ) (m : ℕ
+     have hnorm_z : ‖z ^ m‖ = Real.exp ((m : ℝ) * Real.log ‖z‖) := by
+       rw [norm_pow]
+       conv_lhs => rw [← hρexp]
+-      rw [← Real.exp_nat_mul]
++      rw [← bwRexpNatMul]
+     have hnorm1 : ‖(1 : ℂ) - ((Real.exp (-(2 * (m : ℝ) * Real.log ‖z‖)) : ℝ) : ℂ)‖
+         = |1 - Real.exp (-(2 * (m : ℝ) * Real.log ‖z‖))| := by
+       rw [← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_def, Complex.normSq_ofReal,
+@@ -323,7 +324,7 @@ theorem nonreciprocal_measure_gt (P : Polynomial ℤ) (hP : P.Monic) (hirr : Irr
+   have hlog12 : (2 : ℝ) ≤ Real.log 12 := by
+     rw [Real.le_log_iff_exp_le (by norm_num : (0 : ℝ) < 12)]
+     have h2 : Real.exp 2 = Real.exp 1 ^ 2 := by
+-      simpa using Real.exp_nat_mul 1 2
++      simpa using bwRexpNatMul 1 2
+     rw [h2]
+     nlinarith [Real.exp_one_lt_three, Real.exp_pos 1]
+   have hlog6n : (2 : ℝ) ≤ Real.log (6 * (n : ℝ)) := by
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/norm_Delta_le.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/norm_Delta_le.lean
+index d509ab7..ba10fa9 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/norm_Delta_le.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/norm_Delta_le.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.Defs
+ 
+@@ -62,7 +63,7 @@ theorem norm_Delta_le (z : ℂ) (k : ℕ) :
+         _ ≤ Real.exp (k : ℝ) * (1 + ‖z‖ / (k : ℝ))^k :=
+             mul_le_mul_of_nonneg_right key (by positivity)
+         _ = (Real.exp 1 * (1 + ‖z‖ / (k : ℝ)))^k := by
+-            rw [mul_pow, ← Real.exp_nat_mul]
++            rw [mul_pow, ← bwRexpNatMul]
+             norm_num
+     rw [Delta_eq_prod, norm_mul, norm_inv, norm_natCast, norm_prod]
+     calc ((k.factorial : ℝ))⁻¹ * ∏ i ∈ Finset.range k, ‖z + ((i : ℂ) + 1)‖
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/norm_Theta_le.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/norm_Theta_le.lean
+index 8b3bd49..418b409 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/norm_Theta_le.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/norm_Theta_le.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.Defs
+ 
+@@ -106,7 +107,7 @@ private lemma norm_Delta_le_aux (z : ℂ) (k : ℕ) :
+     have hfinal : (Real.exp (k:ℝ) / ((k:ℝ)^k)) * (‖z‖ + k)^k
+         = (Real.exp 1 * (1 + ‖z‖ / (k:ℝ)))^k := by
+       have hexp : Real.exp (k:ℝ) = (Real.exp 1)^k := by
+-        rw [← Real.exp_nat_mul]; norm_num
++        rw [← bwRexpNatMul]; norm_num
+       have hdiv : (‖z‖ + (k:ℝ)) / (k:ℝ) = 1 + ‖z‖ / (k:ℝ) := by
+         rw [add_div, div_self (ne_of_gt hkpos)]; ring
+       rw [hexp, div_mul_eq_mul_div, ← mul_pow, ← div_pow, mul_div_assoc, hdiv, mul_pow]
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/num25_even.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/num25_even.lean
+index ea188a9..f542d10 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/num25_even.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/num25_even.lean
+@@ -4,6 +4,8 @@ set_option backward.isDefEq.respectTransparency false
+ set_option backward.isDefEq.respectTransparency.instanceSearchTypes false
+ set_option backward.isDefEq.respectTransparency.types false
+ 
++set_option maxHeartbeats 1600000
++
+ namespace Work.BW
+ 
+ /-- For `u ≥ 0`, `log (1+u) ≤ u - u²/2 + u³/3` (three-term upper bound for the log series). -/
+@@ -31,11 +33,8 @@ lemma log_one_add_le_cubic {u : ℝ} (hu : 0 ≤ u) :
+     exact h
+   have hmono : MonotoneOn (fun x : ℝ => x - x^2/2 + x^3/3 - Real.log (1 + x)) (Set.Ici 0) := by
+     apply monotoneOn_of_deriv_nonneg (convex_Ici 0)
+-    · apply ContinuousOn.sub
+-      · fun_prop
+-      · apply ContinuousOn.log _ _
+-        · fun_prop
+-        · intro x hx; simp only [Set.mem_Ici] at hx; linarith
++    · intro x hx
++      exact (hderiv x (by linarith [Set.mem_Ici.mp hx])).continuousAt.continuousWithinAt
+     · rw [interior_Ici]
+       intro x hx
+       exact (hderiv x (by linarith [Set.mem_Ioi.mp hx])).differentiableAt.differentiableWithinAt
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/num_xi.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/num_xi.lean
+index cd25d80..f6aed1f 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/num_xi.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/num_xi.lean
+@@ -120,7 +120,6 @@ theorem num_xi {r : ℕ} (hr : 2 ≤ r) :
+   -- its minimum being attained at `n = 2`, where it equals `0.732² = 0.535824 ≥ 0.535`.
+   have hmono : (1 - (0.536:ℝ)/2)^2 ≤ (1 - (0.536:ℝ)/r)^r := by
+     refine Nat.le_induction (m := 2)
+-      (P := fun n _ => (1 - (0.536:ℝ)/2)^2 ≤ (1 - (0.536:ℝ)/n)^n)
+       (le_refl _) (fun n hn ih => le_trans ih (by
+         have h := num_xi_aux_step (a := 0.536) (by norm_num) (by norm_num) (n := n) hn
+         simpa [Nat.cast_add, Nat.cast_one] using h)) r hr
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/phi_gKJ_eq_acg.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/phi_gKJ_eq_acg.lean
+index cbf1ce3..1bb7a6f 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/phi_gKJ_eq_acg.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/phi_gKJ_eq_acg.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.est15defs
+ import Submission.Work.BW.est14_defs
+@@ -67,8 +68,8 @@ lemma pgk_phi_zpow {K : Type*} [Field K] {n r : ℕ} (φ : K →+* ℂ) (α : Fi
+     (hexp : ∀ i, Complex.exp (lamP φ α v L i) = φ (α' i)) (j : Fin r) (s : ℤ) (e : ℕ) :
+     φ ((α' j) ^ (s * (e : ℤ))) = (Complex.exp ((s : ℂ) * lamP φ α v L j)) ^ e := by
+   rw [map_zpow₀, ← hexp j]
+-  rw [← Complex.exp_int_mul (lamP φ α v L j) (s * (e : ℤ))]
+-  rw [← Complex.exp_nat_mul ((s : ℂ) * lamP φ α v L j) e]
++  rw [← bwCexpIntMul (lamP φ α v L j) (s * (e : ℤ))]
++  rw [← bwCexpNatMul ((s : ℂ) * lamP φ α v L j) e]
+   congr 1
+   push_cast
+   ring
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/phi_prod_zpow_exp.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/phi_prod_zpow_exp.lean
+index a4377c1..d93fc19 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/phi_prod_zpow_exp.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/phi_prod_zpow_exp.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ 
+ set_option backward.isDefEq.respectTransparency false
+@@ -14,7 +15,7 @@ theorem phi_prod_zpow_exp {K : Type*} [Field K] {n : ℕ} (φ : K →+* ℂ) (α
+     rw [map_prod]
+     refine Finset.prod_congr rfl fun i _ => ?_
+     rw [map_zpow₀, ← hℓ i]
+-    exact (Complex.exp_int_mul (ℓ i) (y i)).symm
++    exact (bwCexpIntMul (ℓ i) (y i)).symm
+   rw [h1, ← Complex.exp_sum]
+ 
+ end Work.BW
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/poly_natDegree_eventually_le.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/poly_natDegree_eventually_le.lean
+index 2d06db0..0f5b861 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/poly_natDegree_eventually_le.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/poly_natDegree_eventually_le.lean
+@@ -27,7 +27,7 @@ theorem poly_natDegree_eventually_le {P Q : Polynomial ℚ}
+     by_contra hneg
+     rw [not_le] at hneg
+     have h_ev : ∀ᶠ x : ℚ in Filter.atTop, Q.eval x < 0 :=
+-      (Polynomial.tendsto_atBot_of_leadingCoeff_nonpos Q hdegQ hneg.le).eventually
++      (Polynomial.tendsto_atBot_of_leadingCoeff_nonpos (P := Q) hdegQ hneg.le).eventually
+         (Filter.eventually_lt_atBot 0)
+     obtain ⟨t, ht1, ht2⟩ := (h_ev.natCast_atTop.and hQ).exists
+     linarith
+@@ -40,7 +40,7 @@ theorem poly_natDegree_eventually_le {P Q : Polynomial ℚ}
+     rw [Polynomial.leadingCoeff_sub_of_degree_lt hdegP]
+     exact hlcQ
+   have h_ev : ∀ᶠ x : ℚ in Filter.atTop, 0 < (Q - P).eval x :=
+-    (Polynomial.tendsto_atTop_of_leadingCoeff_nonneg (Q - P) hdegR hlcR).eventually
++    (Polynomial.tendsto_atTop_of_leadingCoeff_nonneg (P := (Q - P)) hdegR hlcR).eventually
+       (Filter.eventually_gt_atTop 0)
+   obtain ⟨t, ht1, ht2⟩ := (h_ev.natCast_atTop.and h).exists
+   rw [Polynomial.eval_sub] at ht1
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/prekopaLeindlerOneDim.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/prekopaLeindlerOneDim.lean
+index d62c435..080bc7e 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/prekopaLeindlerOneDim.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/prekopaLeindlerOneDim.lean
+@@ -113,6 +113,34 @@ lemma level_subset {f g m : ℝ → ℝ≥0∞} {lam : ℝ} (h0 : 0 < lam) (h1 :
+ 
+ /-! ### The normalized core -/
+ 
++set_option maxHeartbeats 1200000 in
++private theorem volume_level_ge {f g m : ℝ → ℝ≥0∞} (hf : AEMeasurable f volume)
++    (hg : AEMeasurable g volume) {lam : ℝ} (h0 : 0 < lam) (h1 : lam < 1)
++    (h : ∀ x y, m (lam * x + (1 - lam) * y) ≥ f x ^ lam * g y ^ (1 - lam))
++    (hf1 : essSup f volume = 1) (hg1 : essSup g volume = 1)
++    {w : ℝ} (hw : w ∈ Set.Ioo 0 1) :
++    volume {z | ENNReal.ofReal w ≤ m z} ≥
++      ENNReal.ofReal lam * volume {x | ENNReal.ofReal w ≤ f x} +
++        ENNReal.ofReal (1 - lam) * volume {x | ENNReal.ofReal w ≤ g x} := by
++  let a : Set ℝ := f ⁻¹' Set.Ici (ENNReal.ofReal w)
++  let b : Set ℝ := g ⁻¹' Set.Ici (ENNReal.ofReal w)
++  have ha : NullMeasurableSet a (volume : Measure ℝ) :=
++    hf.nullMeasurableSet_preimage (s := Set.Ici (ENNReal.ofReal w)) measurableSet_Ici
++  have hb : NullMeasurableSet b (volume : Measure ℝ) :=
++    hg.nullMeasurableSet_preimage (s := Set.Ici (ENNReal.ofReal w)) measurableSet_Ici
++  have hw1 : ENNReal.ofReal w < 1 := ENNReal.ofReal_lt_one.mpr hw.2
++  have hfa : ENNReal.ofReal w < essSup f volume := by rwa [hf1]
++  have hgb : ENNReal.ofReal w < essSup g volume := by rwa [hg1]
++  have ha' : a.Nonempty := ne_empty_of_lt_essSup hfa
++  have hb' : b.Nonempty := ne_empty_of_lt_essSup hgb
++  have hww : w ^ lam * w ^ (1 - lam) = w := by
++    rw [← Real.rpow_add hw.1, show lam + (1 - lam) = 1 by ring, Real.rpow_one]
++  have hs : lam • a + (1 - lam) • b ⊆ {z | ENNReal.ofReal (w ^ lam * w ^ (1 - lam)) ≤ m z} :=
++    level_subset h0 h1 h (u := w) (v := w) hw.1 hw.1
++  rw [hww] at hs
++  exact (addBMnullMeasurable ha hb ha' hb' h0.le h1.le).trans (measure_mono hs)
++
++set_option maxHeartbeats 1200000 in
+ theorem coreNormalized {f g m : ℝ → ℝ≥0∞} (hf : AEMeasurable f volume)
+     (hg : AEMeasurable g volume) (hm : AEMeasurable m volume) {lam : ℝ}
+     (h0 : 0 < lam) (h1 : lam < 1)
+@@ -155,18 +183,7 @@ theorem coreNormalized {f g m : ℝ → ℝ≥0∞} (hf : AEMeasurable f volume)
+       volume {z | ENNReal.ofReal w ≤ m z} ≥
+         ENNReal.ofReal lam * volume {x | ENNReal.ofReal w ≤ f x}
+           + ENNReal.ofReal (1 - lam) * volume {y | ENNReal.ofReal w ≤ g y} := by
+-    intro w hw
+-    have hww : w ^ lam * w ^ (1 - lam) = w := by
+-      rw [← Real.rpow_add hw.1, show lam + (1 - lam) = 1 by ring, Real.rpow_one]
+-    have hset : {z | ENNReal.ofReal (w ^ lam * w ^ (1 - lam)) ≤ m z}
+-        = {z | ENNReal.ofReal w ≤ m z} := by rw [hww]
+-    have hsub := (level_subset h0 h1 h hw.1 hw.1)
+-    rw [hset] at hsub
+-    refine le_trans (addBMnullMeasurable ?_ ?_ ?_ ?_ h0.le h1.le) (measure_mono hsub)
+-    · exact hf.nullMeasurableSet_preimage measurableSet_Ici
+-    · exact hg.nullMeasurableSet_preimage measurableSet_Ici
+-    · exact ne_empty_of_lt_essSup (by rw [hf1]; exact ENNReal.ofReal_lt_one.mpr hw.2)
+-    · exact ne_empty_of_lt_essSup (by rw [hg1]; exact ENNReal.ofReal_lt_one.mpr hw.2)
++    exact fun w hw => volume_level_ge hf hg h0 h1 h hf1 hg1 hw
+   have hIntC : ∫⁻ w in Set.Ioo 0 1,
+         ENNReal.ofReal lam * volume {x | ENNReal.ofReal w ≤ f x}
+           + ENNReal.ofReal (1 - lam) * volume {y | ENNReal.ofReal w ≤ g y}
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/prod_Delta_le.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/prod_Delta_le.lean
+index aa93db2..bc01794 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/prod_Delta_le.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/prod_Delta_le.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsAC
+ import Submission.Work.BW.norm_Delta_le
+@@ -138,7 +139,7 @@ theorem prod_Delta_le {q : ℕ} (z : Fin q → ℂ) (t : Fin q → ℕ) (hT : 0
+     trans ∏ m, Real.exp ((t m : ℕ) : ℝ)
+     · apply Finset.prod_congr rfl
+       intro m _
+-      rw [← Real.exp_nat_mul]; simp
++      rw [← bwRexpNatMul]; simp
+     · rw [← Real.exp_sum]
+       congr 1
+       push_cast
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/prod_pow_mult_comap_fiber.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/prod_pow_mult_comap_fiber.lean
+index fe3d019..2d56730 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/prod_pow_mult_comap_fiber.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/prod_pow_mult_comap_fiber.lean
+@@ -54,6 +54,7 @@ theorem prod_pow_mult_comap_fiber {K : Type*} [Field K] [NumberField K]
+     apply Finset.sum_congr rfl
+     intro v hv
+     have hvLO : v.LiesOver w := (Set.mem_toFinset.mp hv : v ∈ InfinitePlace.placesOver K w)
++    let _ := AbsoluteValue.Completion.algebraOfLiesOver w.val v.val
+     rw [InfinitePlace.inertiaDeg_eq_finrank, InfinitePlace.mult_mul_finrank]
+   rw [hS, finprod_mem_coe_finset, Finset.prod_pow_eq_pow_sum, ← pow_mul, ← hfilter, key]
+ 
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/pxi_pow_pred_lower.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/pxi_pow_pred_lower.lean
+index 4bac15c..8953fc9 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/pxi_pow_pred_lower.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/pxi_pow_pred_lower.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.Defs
+ import Submission.Work.BW.split_aux
+@@ -68,7 +69,7 @@ theorem pxi_pow_pred_lower {r : ℕ} (hr : 2 ≤ r) : Real.exp (-0.536) ≤ Work
+     have h1 : 1 ≤ r := by omega
+     push_cast [h1]; ring
+   have hexp : Real.exp (((r : ℝ) - 1) * Real.log (Work.BW.pxi r)) = Work.BW.pxi r ^ (r - 1) := by
+-    rw [← hcast, Real.exp_nat_mul, Real.exp_log (pxi_pos hr)]
++    rw [← hcast, bwRexpNatMul, Real.exp_log (pxi_pos hr)]
+   calc Real.exp (-0.536) ≤ Real.exp (((r : ℝ) - 1) * Real.log (Work.BW.pxi r)) :=
+         Real.exp_le_exp.mpr hlog'
+     _ = Work.BW.pxi r ^ (r - 1) := hexp
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/quotient_reduction.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/quotient_reduction.lean
+index 20d326a..143edfd 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/quotient_reduction.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/quotient_reduction.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import ChallengeDeps
+ import Submission.Work.BW.Defs
+@@ -46,7 +47,7 @@ lemma qr_ptS {r : ℕ} (ℓ : Fin r → ℂ) (s : ℕ) :
+   rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨k, rfl⟩
+   · simp [ptTheta, ptS]
+   · simp only [ptTheta, ptS, Fin.cons_succ]
+-    exact (Complex.exp_nat_mul (ℓ k) s).symm
++    exact (bwCexpNatMul (ℓ k) s).symm
+ 
+ /-- The rows `(c m (σ j))_j` span `ℚ^N` whenever `σ` is injective, avoids the coordinate `k`
+ with `B k ≠ 0`, and `B` generates the kernel of `c`. -/
+@@ -91,7 +92,7 @@ lemma qr_rat_rows_span {N r : ℕ} (σ : Fin N → Fin r) (hσ : Function.Inject
+     rw [ht0, zero_mul] at h2
+     exact h2
+   have hrank : M.rank = N := by
+-    rw [Matrix.rank]
++    rw [← Matrix.finrank_range_mulVecLin]
+     have h := LinearMap.finrank_range_add_finrank_ker M.mulVecLin
+     rw [LinearMap.ker_eq_bot.mpr hinj] at h
+     rw [show Module.finrank ℚ ↥(⊥ : Submodule ℚ (Fin N → ℚ)) = 0 from finrank_bot ℚ _,
+@@ -99,7 +100,7 @@ lemma qr_rat_rows_span {N r : ℕ} (σ : Fin N → Fin r) (hσ : Function.Inject
+     exact h
+   rw [← hrow]
+   apply Submodule.eq_top_of_finrank_eq
+-  rw [← Matrix.rank_eq_finrank_span_row M, hrank, Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
++  rw [Matrix.finrank_span_range_row M, hrank, Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
+ 
+ /-- The `w`-family `(e₀, (0, c m ∘ σ))` spans `ℂ^{N+1}`. -/
+ theorem qr_span_w_top {N r : ℕ} (σ : Fin N → Fin r) (hσ : Function.Injective σ)
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/rayDeg_additive.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/rayDeg_additive.lean
+index 051e6bb..d9f4ed6 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/rayDeg_additive.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/rayDeg_additive.lean
+@@ -404,7 +404,10 @@ theorem rayModel_eval (N : ℕ) (D : Fin (N + 1) →₀ ℕ)
+     (Q : MvPolynomial (Fin (N + 1)) ℚ) (t : ℚ) :
+     (rayModel N D Q).eval t = ∑ v ∈ Q.support,
+       Q.coeff v * ∏ i, ((D i : ℚ) * t - ((v i : ℚ) - 1)) := by
+-  rw [rayModel, Polynomial.eval_finset_sum]
++  unfold rayModel
++  change (Polynomial.evalRingHom t) (∑ v ∈ Q.support, _) = _
++  rw [map_sum]
++  simp only [Polynomial.coe_evalRingHom]
+   refine Finset.sum_congr rfl fun v hv => ?_
+   rw [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_prod]
+   congr 1
+@@ -416,7 +419,10 @@ theorem rayModelS_eval (N : ℕ) (D : Fin (N + 1) →₀ ℕ) (E : Fin (N + 1) 
+     (Q : MvPolynomial (Fin (N + 1)) ℚ) (t : ℚ) :
+     (rayModelS N D E Q).eval t = ∑ v ∈ Q.support,
+       Q.coeff v * ∏ i, ((D i : ℚ) * t - ((E i : ℚ) + (v i : ℚ) - 1)) := by
+-  rw [rayModelS, Polynomial.eval_finset_sum]
++  unfold rayModelS
++  change (Polynomial.evalRingHom t) (∑ v ∈ Q.support, _) = _
++  rw [map_sum]
++  simp only [Polynomial.coe_evalRingHom]
+   refine Finset.sum_congr rfl fun v hv => ?_
+   rw [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_prod]
+   congr 1
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/relation_lattice_defs.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/relation_lattice_defs.lean
+index b7e519f..b41b7be 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/relation_lattice_defs.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/relation_lattice_defs.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.Defs
+ 
+@@ -114,7 +115,7 @@ lemma exp_thetaC (φ : K →+* ℂ) (α : Fin m → K) (ℓ : Fin m → ℂ)
+     (hℓ : ∀ i, Complex.exp (ℓ i) = φ (α i)) (y : Fin m → ℤ) :
+     Complex.exp (thetaC ℓ y) = φ (∏ i, α i ^ (y i : ℤ)) := by
+   rw [thetaC, Complex.exp_sum, map_prod]
+-  exact Finset.prod_congr rfl fun i _ => by rw [Complex.exp_int_mul, hℓ i, map_zpow₀]
++  exact Finset.prod_congr rfl fun i _ => by rw [bwCexpIntMul, hℓ i, map_zpow₀]
+ 
+ /-- `φ x` is a root of unity iff `x` is. -/
+ lemma isOfFinOrder_map_iff (φ : K →+* ℂ) (x : K) :
+@@ -142,11 +143,11 @@ lemma isOfFinOrder_exp_rat_two_pi_I (q : ℚ) :
+     simp
+   calc Complex.exp ((q : ℂ) * (2 * (Real.pi : ℂ) * Complex.I)) ^ q.den
+       = Complex.exp ((q.den : ℂ) * ((q : ℂ) * (2 * (Real.pi : ℂ) * Complex.I))) :=
+-        (Complex.exp_nat_mul _ q.den).symm
++        (bwCexpNatMul _ q.den).symm
+     _ = Complex.exp (((q : ℂ) * (q.den : ℂ)) * (2 * (Real.pi : ℂ) * Complex.I)) := by ring_nf
+     _ = Complex.exp ((q.num : ℂ) * (2 * (Real.pi : ℂ) * Complex.I)) := by rw [hnum]
+     _ = Complex.exp ((2 : ℂ) * (Real.pi : ℂ) * Complex.I) ^ q.num := by
+-        have hh := Complex.exp_int_mul ((2 : ℂ) * (Real.pi : ℂ) * Complex.I) q.num
++        have hh := bwCexpIntMul ((2 : ℂ) * (Real.pi : ℂ) * Complex.I) q.num
+         rw [← hh]
+     _ = 1 := by rw [hbase, one_zpow]
+ 
+@@ -161,7 +162,7 @@ theorem muRelC_iff_exists_rat (φ : K →+* ℂ) (α : Fin m → K) (ℓ : Fin m
+     rw [← exp_thetaC φ α ℓ hℓ y] at hφ
+     obtain ⟨n, hn, hn1⟩ := isOfFinOrder_iff_pow_eq_one.mp hφ
+     have hexp : Complex.exp ((n : ℂ) * thetaC ℓ y) = 1 := by
+-      rw [Complex.exp_nat_mul, hn1]
++      rw [bwCexpNatMul, hn1]
+     obtain ⟨k, hk⟩ := Complex.exp_eq_one_iff.mp hexp
+     refine ⟨(k : ℚ) / n, ?_⟩
+     have hnC : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/sic_covolume_kcbIdealCoord.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/sic_covolume_kcbIdealCoord.lean
+index 02d4cbc..0745712 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/sic_covolume_kcbIdealCoord.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/sic_covolume_kcbIdealCoord.lean
+@@ -39,6 +39,8 @@ The proof has three independent inputs:
+ open MeasureTheory NumberField
+ open scoped Classical nonZeroDivisors
+ 
++set_option synthInstance.maxHeartbeats 160000
++
+ namespace Work.BW
+ 
+ noncomputable section
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/sieg2KernelDefs.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/sieg2KernelDefs.lean
+index 83a2b4d..2e835b0 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/sieg2KernelDefs.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/sieg2KernelDefs.lean
+@@ -23,6 +23,8 @@ kernel-lattice covolume bound) and by the lemmas it delegates.
+ open scoped Classical
+ open NumberField
+ 
++set_option synthInstance.maxHeartbeats 160000
++
+ namespace Work.BW
+ 
+ noncomputable section
+@@ -112,6 +114,8 @@ product norm is the sup norm).  For the covolume arguments we use instead the is
+ `EuclideanSpace ℝ (Fin N × index F)`, together with the matrix of `Phi a` in the orthonormal
+ basis and the integral lattice in these coordinates. -/
+ 
++set_option synthInstance.maxHeartbeats 160000
++
+ namespace Work.BW
+ 
+ noncomputable section
+@@ -162,6 +166,8 @@ The index type `mixedEmbedding.index F = {w : InfinitePlace F // IsReal w} ⊕
+ globally here so that statements about the coordinate spaces elaborate without a local
+ `open scoped Classical`. -/
+ 
++set_option synthInstance.maxHeartbeats 160000
++
+ namespace Work.BW
+ 
+ noncomputable instance instDecidableIsReal {F : Type*} [Field F] [NumberField F]
+@@ -172,6 +178,8 @@ noncomputable instance instDecidableIsComplex {F : Type*} [Field F] [NumberField
+ 
+ end Work.BW
+ 
++set_option synthInstance.maxHeartbeats 160000
++
+ namespace Work.BW
+ 
+ noncomputable section
+@@ -187,6 +195,8 @@ end
+ 
+ end Work.BW
+ 
++set_option synthInstance.maxHeartbeats 160000
++
+ namespace Work.BW
+ 
+ noncomputable section
+@@ -208,6 +218,8 @@ end
+ 
+ end Work.BW
+ 
++set_option synthInstance.maxHeartbeats 160000
++
+ namespace Work.BW
+ 
+ noncomputable section
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/sieg2_kerLatE_family.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/sieg2_kerLatE_family.lean
+index 977fc68..59574ef 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/sieg2_kerLatE_family.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/sieg2_kerLatE_family.lean
+@@ -67,7 +67,7 @@ theorem sieg2_kerLatE_family {F : Type*} [Field F] [NumberField F] {M N : ℕ} (
+     have h2 : Phi a (fun j => meK (((v i j : NumberField.RingOfIntegers F)) : F)) = 0 := by
+       have h3 := psiAssemble_PhiE (F := F) a (siegCoordE (v i))
+       rw [h1, psiAssemble_siegCoord] at h3
+-      simpa using h3.symm
++      simpa only [WithLp.ofLp_zero, map_zero] using h3.symm
+     have h4 := congrFun h2 n
+     rw [Phi_meK_sum a (v i)] at h4
+     exact meK_eq_zero.mp h4
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/sieg2_kernel_isometry.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/sieg2_kernel_isometry.lean
+index 59fa616..2c2e876 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/sieg2_kernel_isometry.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/sieg2_kernel_isometry.lean
+@@ -212,7 +212,7 @@ theorem siegKernel_exists_rightInverse {M N : ℕ} (a : Fin M → Fin N → F)
+   have hrank : (Matrix.of a).rank = M := by
+     rw [LinearIndependent.rank_matrix hrow, Fintype.card_fin]
+   have hfin : Module.finrank F (LinearMap.range (Matrix.of a).mulVecLin) = M := by
+-    rw [← Matrix.rank, hrank]
++    rw [Matrix.finrank_range_mulVecLin, hrank]
+   have htop : LinearMap.range (Matrix.of a).mulVecLin = ⊤ := by
+     apply Submodule.eq_top_of_finrank_eq
+     rw [hfin, Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/siegel_heights.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/siegel_heights.lean
+index 8c4cbec..b967b05 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/siegel_heights.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/siegel_heights.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.logHeight_intTuple_le
+ 
+@@ -112,7 +113,7 @@ theorem logHeight_le_of_place_bound {F : Type*} [Field F] [NumberField F] {κ :
+     have hfp : (∏ w : NumberField.InfinitePlace F, (f w) ^ w.mult)
+         = ∏ w : NumberField.InfinitePlace F, Real.exp ((w.mult : ℝ) * Real.log (f w)) := by
+       refine Finset.prod_congr rfl fun w _ => ?_
+-      rw [Real.exp_nat_mul, Real.exp_log (by linarith [hf w])]
++      rw [bwRexpNatMul, Real.exp_log (by linarith [hf w])]
+     have hmul : Height.mulHeight (fun j => (x j : F)) ≤
+         ∏ w : NumberField.InfinitePlace F, Real.exp ((w.mult : ℝ) * Real.log (f w)) := by
+       rw [NumberField.mulHeight_eq hyne]
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/sigmaLessThanSumLog.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/sigmaLessThanSumLog.lean
+index c2d4840..4f6765a 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/sigmaLessThanSumLog.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/sigmaLessThanSumLog.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.mahlerDefs
+ import Submission.Work.BW.logMoment_le
+@@ -171,7 +172,7 @@ private lemma hnumEpsLocal {N : ℕ} (hN : 2 ≤ N) (ε : Fin N → ℝ)
+       have h1 : (Real.exp (-(1/A0)))^2 ≤ (ε j)^2 :=
+         pow_le_pow_left₀ (Real.exp_pos _).le (hεlow j) 2
+       have h2 : (Real.exp (-(1/A0)))^2 = Real.exp (-(2/A0)) := by
+-        rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
++        rw [← bwRexpNatMul]; congr 1; push_cast; ring
+       rwa [h2] at h1
+     calc (N:ℝ) * Real.exp (-(2/A0)) = ∑ _j : Fin N, Real.exp (-(2/A0)) := by
+           rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/sliceIntegralEven.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/sliceIntegralEven.lean
+index f01fa50..ed0c2aa 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/sliceIntegralEven.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/sliceIntegralEven.lean
+@@ -4,6 +4,10 @@ set_option backward.isDefEq.respectTransparency false
+ set_option backward.isDefEq.respectTransparency.instanceSearchTypes false
+ set_option backward.isDefEq.respectTransparency.types false
+ 
++open scoped Pointwise
++
++set_option maxHeartbeats 1600000
++
+ namespace Work.BW
+ 
+ open MeasureTheory Set
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/sliceVolume_neg.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/sliceVolume_neg.lean
+index 5515ad9..b254acd 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/sliceVolume_neg.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/sliceVolume_neg.lean
+@@ -4,6 +4,10 @@ set_option backward.isDefEq.respectTransparency false
+ set_option backward.isDefEq.respectTransparency.instanceSearchTypes false
+ set_option backward.isDefEq.respectTransparency.types false
+ 
++open scoped Pointwise
++
++set_option maxHeartbeats 1600000
++
+ namespace Work.BW
+ 
+ /-- The volume of a slice of a negation-symmetric set is even in the slice coordinate.
+@@ -50,7 +54,8 @@ theorem sliceVolume_neg {n : ℕ} {D : Set (Fin (n + 1) → ℝ)} (hsym : D = -D
+       ext x; simp
+     rw [hTT] at h2
+     exact le_antisymm h1 h2
+-  rw [← hpre]
+-  exact hmp {x : Fin n → ℝ | Fin.insertNth k s x ∈ D}
++  let S : Set (Fin n → ℝ) := {x | Fin.insertNth k s x ∈ D}
++  have hleft := congrArg (fun U : Set (Fin n → ℝ) => MeasureTheory.volume U) hpre.symm
++  exact hleft.trans (hmp S)
+ 
+ end Work.BW
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/small_relation.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/small_relation.lean
+index 9d7b97a..ab06076 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/small_relation.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/small_relation.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.Defs
+ import Submission.Work.BW.lehmer_bound
+@@ -149,7 +150,7 @@ lemma muRel_of_theta_eq_zero {m : ℕ} (φ : K →+* ℂ) (α : Fin m → K) (
+   rw [MuRel]
+   have hexp : Complex.exp (theta ℓ y) = φ (∏ i, α i ^ (y i : ℤ)) := by
+     rw [theta, Complex.exp_sum, map_prod]
+-    exact Finset.prod_congr rfl fun i _ => by rw [Complex.exp_int_mul, hℓ i, map_zpow₀]
++    exact Finset.prod_congr rfl fun i _ => by rw [bwCexpIntMul, hℓ i, map_zpow₀]
+   have h1 : (∏ i, α i ^ (y i : ℤ)) = 1 := by
+     apply φ.injective
+     rw [map_one, ← hexp, hy, Complex.exp_zero]
+@@ -179,7 +180,7 @@ theorem gap {m : ℕ} (φ : K →+* ℂ) (α : Fin m → K) (hα : ∀ i, α i 
+     exact fun i _ => zpow_ne_zero _ (hα i)
+   have hexp : Complex.exp (theta ℓ y) = φ β := by
+     rw [hβdef, theta, Complex.exp_sum, map_prod]
+-    exact Finset.prod_congr rfl fun i _ => by rw [Complex.exp_int_mul, hℓ i, map_zpow₀]
++    exact Finset.prod_congr rfl fun i _ => by rw [bwCexpIntMul, hℓ i, map_zpow₀]
+   have hθ : theta ℓ y ≠ 0 := by
+     intro h0
+     exact hy (muRel_of_theta_eq_zero φ α ℓ hℓ h0)
+@@ -347,9 +348,10 @@ lemma small_relation_one (φ : K →+* ℂ) (α : Fin 1 → K) (hα : ∀ i, α
+     intro g hg
+     rw [Fintype.sum_unique] at hg
+     have hg0 : g 0 = 0 := by
+-      rcases smul_eq_zero.mp hg with h | h
+-      · exact h
+-      · exact absurd h hne
++      rw [Algebra.smul_def] at hg
++      apply (algebraMap ℚ ℂ).injective
++      rw [map_zero]
++      exact (mul_eq_zero.mp hg).resolve_right hne
+     intro i
+     rw [Subsingleton.elim i 0]
+     exact hg0
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/split_aux.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/split_aux.lean
+index 7592403..f03de36 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/split_aux.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/split_aux.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.DefsMult
+ 
+@@ -144,7 +145,7 @@ theorem pow_two_pI_ge {r d : ℕ} (hr : 2 ≤ r) (hd : 1 ≤ d) :
+   have e1 : (2 * r * d) ^ (34 : ℕ) = Real.exp (34 * Real.log (2 * r * d)) := by
+     rw [show (34:ℝ) * Real.log (2 * r * d)
+           = ((34:ℕ):ℝ) * Real.log (2 * r * d) by norm_num]
+-    rw [Real.exp_nat_mul, Real.exp_log hpos]
++    rw [bwRexpNatMul, Real.exp_log hpos]
+   -- 2^(50L) = exp(50 L log 2)
+   have e2 : (2:ℝ) ^ (50 * Real.log (2 * r * d))
+       = Real.exp (50 * Real.log (2 * r * d) * Real.log 2) := by
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/stab_step.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/stab_step.lean
+index a52eab5..8c2770f 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/stab_step.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/stab_step.lean
+@@ -409,7 +409,7 @@ variable {N : ℕ}
+ 
+ /-- The `G`-points of `Z(G')` are exactly the points of the closed subgroup `G'`. -/
+ theorem ZG_subIdeal_eq_InSub (N ρ : ℕ) (ε : Bool) (M : Fin ρ → Fin N → ℤ) :
+-    ZG (subIdeal N ρ ε M) = InSub N ρ ε M := by
++    ZG (subIdeal N ρ ε M) = {v | InSub N ρ ε M v} := by
+   ext v
+   constructor
+   · intro hv
+@@ -835,6 +835,7 @@ theorem ZG_cosetIdeal {ρ : ℕ} (ε : Bool) (M : Fin ρ → Fin N → ℤ) (hM
+   constructor
+   · rintro ⟨hyG, hyv⟩
+     refine ⟨hyG, ?_⟩
++    change gmul (ginv σ) y ∈ {v | InSub N ρ ε M v}
+     rw [← ZG_subIdeal_eq_InSub]
+     refine ⟨gmul_mem_InG (ginv_InG hσ) hyG, ?_⟩
+     intro F' hF'
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/stirling_sq_identity.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/stirling_sq_identity.lean
+index 2536bcd..4638fc2 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/stirling_sq_identity.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/stirling_sq_identity.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ 
+ set_option backward.isDefEq.respectTransparency false
+@@ -13,7 +14,7 @@ theorem stirling_sq_identity (x : ℝ) (n : ℕ) (hn : 1 ≤ n) (hx : 0 ≤ x) :
+   have hB : ((x / Real.exp 1) ^ n) ^ 2 = x ^ (2 * n) * Real.exp (-(2 * (n : ℝ))) := by
+     rw [div_pow, div_pow, ← pow_mul x n 2, ← pow_mul (Real.exp 1) n 2]
+     rw [show n * 2 = 2 * n from by omega]
+-    rw [← Real.exp_nat_mul 1 (2 * n)]
++    rw [← bwRexpNatMul 1 (2 * n)]
+     simp only [Nat.cast_mul, Nat.cast_ofNat, mul_one]
+     rw [Real.exp_neg, div_eq_mul_inv]
+   rw [mul_pow, hA, hB]
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/sum_gamInt_le.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/sum_gamInt_le.lean
+index 8eb0ab4..ccaa86f 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/sum_gamInt_le.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/sum_gamInt_le.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.est15defs
+ import Submission.Work.BW.gamInt_abs_le
+@@ -55,7 +56,7 @@ theorem sum_gamInt_le {K : Type*} [Field K] [NumberField K] {n r : ℕ} {φ : K
+     exact Nat.lt_floor_add_one _
+   have hExpStep : Real.exp (hL b (dK K)) * (2:ℝ)^v ≤ Real.exp 1 * Real.exp (acH K b v : ℝ) := by
+     have h2v : (2:ℝ)^v = Real.exp ((v:ℝ) * Real.log 2) := by
+-      rw [Real.exp_nat_mul, Real.exp_log (by norm_num : (0:ℝ) < 2)]
++      rw [bwRexpNatMul, Real.exp_log (by norm_num : (0:ℝ) < 2)]
+     calc Real.exp (hL b (dK K)) * (2:ℝ)^v
+         = Real.exp (hL b (dK K) + (v:ℝ) * Real.log 2) := by
+           rw [h2v, ← Real.exp_add]
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/sysRow_height_bound.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/sysRow_height_bound.lean
+index 7c4dd45..b0b6a42 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/sysRow_height_bound.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/sysRow_height_bound.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.Defs
+ import Submission.Work.BW.auxpolydefs
+@@ -39,7 +40,7 @@ lemma thetaRat_one_zero (x : ℤ) (k : ℕ) : thetaRat x k 1 0 = deltaRat x k :=
+   simp [thetaRat, deltaRat, Polynomial.hasseDeriv_zero]
+ 
+ lemma exp_mul_log_two (v : ℕ) : Real.exp ((v : ℝ) * Real.log 2) = (2 : ℝ) ^ v := by
+-  rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
++  rw [bwRexpNatMul, Real.exp_log (by norm_num)]
+ 
+ /-- `1 ≤ a * b` for reals. -/
+ lemma one_le_mul_real {a b : ℝ} (ha : 1 ≤ a) (hb : 1 ≤ b) : 1 ≤ a * b := by
+@@ -410,7 +411,7 @@ lemma rat_height_le {n r : ℕ}
+             rw [Real.exp_log]
+             exact lt_of_lt_of_le zero_lt_one (le_add_of_nonneg_right (div_nonneg hG0nn (Nat.cast_nonneg _)))
+           nth_rewrite 1 [hbase]
+-          rw [← Real.exp_add, ← Real.exp_nat_mul]
++          rw [← Real.exp_add, ← bwRexpNatMul]
+         rw [hlt]
+       rw [hA, Real.log_exp]
+     rw [hMdef, Real.log_mul (by positivity) (by positivity),
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/taylorC_acf_expand_clean.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/taylorC_acf_expand_clean.lean
+index 40f4c9f..f1cdb6b 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/taylorC_acf_expand_clean.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/taylorC_acf_expand_clean.lean
+@@ -11,6 +11,8 @@ lemmas `iteratedDeriv_fAt` and `ellM_eq_sum_derVec` it depends on) is inlined be
+ fresh namespace `Work.BW.TC`, so that this module imports `DefsAC` only and can be imported
+ alongside `Submission.Work.BW.est21_l_vanish_n`. -/
+ 
++set_option synthInstance.maxHeartbeats 160000
++
+ namespace Work.BW.TC
+ 
+ /-- The operator `D_ℓ = ∂/∂Y₀ + Σᵢ ℓᵢ Yᵢ ∂/∂Yᵢ` of the BW §17 chain rule, as a plain function. -/
+@@ -23,7 +25,7 @@ private noncomputable def idfD {r : ℕ} (ℓ : Fin r → ℂ) :
+ private noncomputable def idfDd {r : ℕ} (ℓ : Fin r → ℂ) :
+     Derivation ℂ (MvPolynomial (Fin (r + 1)) ℂ) (MvPolynomial (Fin (r + 1)) ℂ) :=
+   MvPolynomial.pderiv 0 +
+-    ∑ i : Fin r, (MvPolynomial.C (ℓ i) * MvPolynomial.X i.succ) • MvPolynomial.pderiv i.succ
++    ∑ i : Fin r, (MvPolynomial.C (ℓ i) * MvPolynomial.X i.succ) • (MvPolynomial.pderiv (R := ℂ) i.succ)
+ 
+ private lemma idfDd_apply {r : ℕ} (ℓ : Fin r → ℂ) (Q : MvPolynomial (Fin (r + 1)) ℂ) :
+     idfDd ℓ Q = idfD ℓ Q := by
+@@ -64,8 +66,8 @@ private lemma hasDerivAt_fAt {r : ℕ} (ℓ : Fin r → ℂ) (P : MvPolynomial (
+       have hg : HasDerivAt (fun w : ℂ => w * ℓ i) (ℓ i) z := by
+         simpa using (hasDerivAt_id z).mul_const (ℓ i)
+       have hthis : HasDerivAt (fun w : ℂ => Complex.exp (w * ℓ i))
+-          (Complex.exp (z * ℓ i) * ℓ i) z :=
+-        (Complex.hasDerivAt_exp (z * ℓ i)).comp z hg
++          (Complex.exp (z * ℓ i) * ℓ i) z := by
++        exact hg.cexp
+       convert hthis using 1
+       ring
+   induction P using MvPolynomial.induction_on with
+@@ -190,7 +192,7 @@ lemma d0_apply (Q : Acy r) : d0 Q = MvPolynomial.pderiv 0 Q := rfl
+ 
+ /-- The Euler derivation `Σ_j c_j Y_{j+1} ∂_{j+1}`. -/
+ def eulerD (c : Fin r → ℂ) : Derivation ℂ (Acy r) (Acy r) :=
+-  ∑ j : Fin r, (MvPolynomial.C (c j) * MvPolynomial.X j.succ) • MvPolynomial.pderiv j.succ
++  ∑ j : Fin r, (MvPolynomial.C (c j) * MvPolynomial.X j.succ) • (MvPolynomial.pderiv (R := ℂ) j.succ)
+ 
+ /-- `eulerD` as an endomorphism. -/
+ def eulerEnd (c : Fin r → ℂ) : Module.End ℂ (Acy r) := (eulerD c).toLinearMap
+@@ -597,6 +599,8 @@ end
+ 
+ end Work.BW.TC
+ 
++set_option synthInstance.maxHeartbeats 160000
++
+ namespace Work.BW
+ 
+ open Work.BW.TC
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/tijdeman_int.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/tijdeman_int.lean
+index cb2b7eb..d3ca6d5 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/tijdeman_int.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/tijdeman_int.lean
+@@ -31,7 +31,7 @@ open Polynomial Finset
+ /-- `padicValRat p (z : ℚ)` is the `p`-adic valuation of `(z.natAbs).factorization p`. -/
+ lemma padicValRat_int_eq_factorization {p : ℕ} (hp : p.Prime) (z : ℤ) :
+     padicValRat p (z : ℚ) = (((z.natAbs).factorization p : ℕ) : ℤ) := by
+-  have h : padicValRat p (z : ℚ) = ((padicValNat p z.natAbs : ℕ) : ℤ) := by
++  have h : padicValRat p (z : ℚ) = ((multiplicity p z.natAbs : ℕ) : ℤ) := by
+     rw [padicValRat.of_int]
+     rfl
+   rw [h, ← Nat.factorization_def _ hp]
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/ulcm_le_four_pow.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/ulcm_le_four_pow.lean
+index a664cc9..6f050cd 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/ulcm_le_four_pow.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/ulcm_le_four_pow.lean
+@@ -155,7 +155,7 @@ lemma four_pow_mul (m n : ℕ) : 4 ^ m * 4 ^ n = 4 ^ (m + n) := by rw [pow_add]
+ theorem ulcm_le_four_pow (k : ℕ) : (ulcm k : ℝ) ≤ 4 ^ k := by
+   have key : ulcm k ≤ 4 ^ k := by
+     induction k using Nat.strong_induction_on with
+-    | h k ih =>
++    | ind k ih =>
+       rcases Nat.even_or_odd k with hk | hk
+       · obtain ⟨m, hm⟩ := hk
+         rw [hm, ← two_mul m] at ih ⊢
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/vaalerVolumeAux.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/vaalerVolumeAux.lean
+index 46ae3de..bf7bc8c 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/vaalerVolumeAux.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/vaalerVolumeAux.lean
+@@ -266,6 +266,7 @@ private theorem unweightedSliceAux {n : ℕ} (D : Set (Fin (n+1) → ℝ)) (k :
+ 
+ /-! ## Vaaler's peeling lemma -/
+ 
++set_option maxHeartbeats 2200000 in
+ theorem vaalerPeelAux {m : ℕ} (U : Set (Fin (m+1) → ℝ)) (j : Fin (m+1))
+     (hconv : Convex ℝ U) (hsym : U = -U) (hcl : IsClosed U)
+     (g : Fin (m+1) → ℝ → ℝ) (hg_even : ∀ k x, g k (-x) = g k x)
+@@ -292,39 +293,32 @@ theorem vaalerPeelAux {m : ℕ} (U : Set (Fin (m+1) → ℝ)) (j : Fin (m+1))
+   have hFg := sliceFubiniIntegrable U j hU (g j) (hg_meas j) (hg_int j) H hH_meas hH_int
+   have hFp := sliceFubiniIntegrable U j hU ψ hψ_meas hψ_int H hH_meas hH_int
+   have hIntG : MeasureTheory.Integrable (fun t : ℝ => g j t * lam t) := by
+-    change MeasureTheory.Integrable (fun t : ℝ => g j t *
+-      ∫ y in {x : Fin m → ℝ | Fin.insertNth j t x ∈ U}, ∏ i, H i (y i))
++    rw [hlamdef]
+     exact hFg.1
+   have hIntP : MeasureTheory.Integrable (fun t : ℝ => ψ t * lam t) := by
+-    change MeasureTheory.Integrable (fun t : ℝ => ψ t *
+-      ∫ y in {x : Fin m → ℝ | Fin.insertNth j t x ∈ U}, ∏ i, H i (y i))
++    rw [hlamdef]
+     exact hFp.1
+   have hLid : (∫ u in U, g j (u j) * ∏ i, H i (u (j.succAbove i))) = ∫ t, g j t * lam t := by
+-    change (∫ u in U, g j (u j) * ∏ i, H i (u (j.succAbove i)))
+-      = ∫ t, g j t * ∫ y in {x : Fin m → ℝ | Fin.insertNth j t x ∈ U}, ∏ i, H i (y i)
++    rw [hlamdef]
+     exact hFg.2
+   have hRid : (∫ u in U, ψ (u j) * ∏ i, H i (u (j.succAbove i))) = ∫ t, ψ t * lam t := by
+-    change (∫ u in U, ψ (u j) * ∏ i, H i (u (j.succAbove i)))
+-      = ∫ t, ψ t * ∫ y in {x : Fin m → ℝ | Fin.insertNth j t x ∈ U}, ∏ i, H i (y i)
++    rw [hlamdef]
+     exact hFp.2
+   -- `lam` is a peaked weight: even, non-negative, measurable and antitone on `[0,∞)`.
+   have hlam_even : ∀ t, lam (-t) = lam t := by
+     intro t
+-    change (∫ y in {x : Fin m → ℝ | Fin.insertNth j (-t) x ∈ U}, ∏ i, H i (y i))
+-      = ∫ y in {x : Fin m → ℝ | Fin.insertNth j t x ∈ U}, ∏ i, H i (y i)
++    rw [hlamdef]
+     exact sliceIntegralEven U j hsym hcl H hH_even hH_meas t
+   have hlam_anti : AntitoneOn lam (Set.Ici 0) := by
+-    change AntitoneOn (fun t : ℝ =>
+-      ∫ y in {x : Fin m → ℝ | Fin.insertNth j t x ∈ U}, ∏ i, H i (y i)) (Set.Ici 0)
++    rw [hlamdef]
+     exact layerCakeReduction U j hconv hsym hcl H hH_even hH_anti hH_nn hH_meas hH_int
+       (fun D hcv hsy => unweightedSliceAux D j hcv hsy)
+   have hlam_meas : Measurable lam := by
+-    change Measurable (fun t : ℝ =>
+-      ∫ y in {x : Fin m → ℝ | Fin.insertNth j t x ∈ U}, ∏ i, H i (y i))
++    rw [hlamdef]
+     exact vaalerSliceMeasurable U j hcl H hH_meas
+   have hlam_nn : ∀ t, 0 ≤ lam t := by
+     intro t
+-    change 0 ≤ ∫ y in {x : Fin m → ℝ | Fin.insertNth j t x ∈ U}, ∏ i, H i (y i)
++    rw [hlamdef]
+     exact MeasureTheory.integral_nonneg (fun y => Finset.prod_nonneg (fun i _ => hH_nn i (y i)))
+   -- The one-dimensional Vaaler inequality.
+   have hint : MeasureTheory.Integrable (fun t : ℝ => (g j t - ψ t) * lam t) := by
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/vanish_span.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/vanish_span.lean
+index 61af206..93baaab 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/vanish_span.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/vanish_span.lean
+@@ -18,7 +18,10 @@ byte for byte, and only its proof becomes an assembly.
+ ## Files
+ 
+ * **Definitions.** New definitions are in `DefsB.lean` (no `sorry`). Install it as
+-  `Submission/Work/BW/DefsB.lean`, importing `Submission.Work.BW.DefsMult`, in `namespace Work.BW`.
++  `Submission/Work/BW/DefsB.lean`, importing `Submission.Work.BW.DefsMult`, in `set_option maxHeartbeats 1600000
++set_option synthInstance.maxHeartbeats 160000
++
++namespace Work.BW`.
+ * **Nodes.** There are 19 statement files. Each ends in `:= by sorry` and has no import or
+   namespace lines.
+ * **What each node file holds.** Its doc comment gives the proof idea, the size in k lines, and
+@@ -94,6 +97,9 @@ classification B2, the cone Nullstellensatz step, or the §5.1 bookkeeping.
+   the minimal primes through `G`". `chain_first_stable` supplies it.
+ -/
+ 
++set_option maxHeartbeats 1600000
++set_option synthInstance.maxHeartbeats 160000
++
+ namespace Work.BW
+ 
+ open MvPolynomial (C X pderiv)
+@@ -153,7 +159,8 @@ private lemma derH_C_mul {N : ℕ} (v : Fin (N + 1) → ℂ) (c : ℂ) (F : MR N
+ /-- `derH v` as a genuine derivation. -/
+ private noncomputable def derHd {N : ℕ} (v : Fin (N + 1) → ℂ) :
+     Derivation ℂ (MR N) (MR N) :=
+-  ∑ j : Fin (N + 1), (C (v j) * X (mulV j)) • pderiv (j, 1)
++  ∑ j : Fin (N + 1), SMul.smul (M := MR N) (α := Derivation ℂ (MR N) (MR N))
++    (C (v j) * X (mulV j)) (pderiv (R := ℂ) (j, (1 : Fin 2)))
+ 
+ private lemma sum_deriv_apply {N : ℕ} (s : Finset (Fin (N + 1)))
+     (D : Fin (N + 1) → Derivation ℂ (MR N) (MR N)) (F : MR N) :
+@@ -169,7 +176,7 @@ private lemma derHd_apply {N : ℕ} (v : Fin (N + 1) → ℂ) (F : MR N) :
+   rw [derH_eq_sum, derHd, sum_deriv_apply]
+   apply Finset.sum_congr rfl
+   intro j _
+-  rw [Derivation.smul_apply, smul_eq_mul]
++  rfl
+ 
+ private lemma derH_leibniz {N : ℕ} (v : Fin (N + 1) → ℂ) (a b : MR N) :
+     derH v (a * b) = derH v a * b + a * derH v b := by
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/waldschmidt_relation_bound.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/waldschmidt_relation_bound.lean
+index 3fd409f..3378628 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/waldschmidt_relation_bound.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/waldschmidt_relation_bound.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.Defs
+ import Submission.Work.BW.wsb_helpers
+@@ -163,9 +164,10 @@ theorem waldschmidt_relation_bound {K : Type*} [Field K] [NumberField K] {M : 
+         intro g hg
+         rw [Fintype.sum_unique] at hg
+         have hg0 : g 0 = 0 := by
+-          rcases smul_eq_zero.mp hg with h | h
+-          · exact h
+-          · exact absurd h hne
++          rw [Algebra.smul_def] at hg
++          apply (algebraMap ℚ ℂ).injective
++          rw [map_zero]
++          exact (mul_eq_zero.mp hg).resolve_right hne
+         intro i
+         rw [Subsingleton.elim i 0]
+         exact hg0
+@@ -187,7 +189,7 @@ theorem waldschmidt_relation_bound {K : Type*} [Field K] [NumberField K] {M : 
+     have htθ_sum : ∑ i, (tgen i : ℂ) * ℓ i = 0 := htθ
+     have hexp_t : Complex.exp (∑ i, (tgen i : ℂ) * ℓ i) = φ (∏ i, α i ^ (tgen i : ℤ)) := by
+       rw [Complex.exp_sum, map_prod]
+-      exact Finset.prod_congr rfl fun i _ => by rw [Complex.exp_int_mul, hℓ i, map_zpow₀]
++      exact Finset.prod_congr rfl fun i _ => by rw [bwCexpIntMul, hℓ i, map_zpow₀]
+     have ht_one : ∏ i, α i ^ (tgen i : ℤ) = 1 := by
+       apply φ.injective
+       rw [map_one, ← hexp_t, htθ_sum, Complex.exp_zero]
+@@ -287,7 +289,7 @@ theorem waldschmidt_relation_bound {K : Type*} [Field K] [NumberField K] {M : 
+     set β : K := ∏ i, α i ^ (s i : ℤ) with hβdef
+     have hβexp : Complex.exp (∑ i, (s i : ℂ) * ℓ i) = φ β := by
+       rw [hβdef, Complex.exp_sum, map_prod]
+-      exact Finset.prod_congr rfl fun i _ => by rw [Complex.exp_int_mul, hℓ i, map_zpow₀]
++      exact Finset.prod_congr rfl fun i _ => by rw [bwCexpIntMul, hℓ i, map_zpow₀]
+     have hqpos : 0 < orderOf β := hiso.orderOf_pos
+     have hqle : (orderOf β : ℝ) ≤ qmax := by
+       have h := orderOf_le_four_mul_finrank_sq β hiso
+@@ -339,7 +341,7 @@ theorem waldschmidt_relation_bound {K : Type*} [Field K] [NumberField K] {M : 
+       rw [div_mul_cancel₀ Real.pi (ne_of_gt hqmaxpos)] at h3
+       linarith [Real.pi_pos]
+     have hexpq : Complex.exp ((orderOf β : ℂ) * (∑ i, (s i : ℂ) * ℓ i)) = 1 := by
+-      rw [Complex.exp_nat_mul, hβexp, ← map_pow, pow_orderOf_eq_one, map_one]
++      rw [bwCexpNatMul, hβexp, ← map_pow, pow_orderOf_eq_one, map_one]
+     have hnormq : (orderOf β : ℝ) * ‖∑ i, (s i : ℂ) * ℓ i‖ < 2 * Real.pi := by
+       rw [mul_comm]
+       exact himag
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/wsb_isOfFinOrder_prod_of_deviation.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/wsb_isOfFinOrder_prod_of_deviation.lean
+index b9f3402..1f95570 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/wsb_isOfFinOrder_prod_of_deviation.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/wsb_isOfFinOrder_prod_of_deviation.lean
+@@ -1,3 +1,4 @@
++import PortCompat
+ import Mathlib
+ import Submission.Work.BW.wsb_helpers
+ import Submission.Work.BW.logHeight_one_le_of_finite
+@@ -54,7 +55,7 @@ lemma wsb_prod_zpow_eq_one_of_exp_sum_eq_zero {K : Type*} [Field K] [NumberField
+     ∏ i, α i ^ (t i : ℤ) = 1 := by
+   apply φ.injective
+   rw [map_one, ← Complex.exp_zero, ← ht, Complex.exp_sum, map_prod]
+-  exact Finset.prod_congr rfl fun i _ => by rw [Complex.exp_int_mul, hℓ i, map_zpow₀]
++  exact Finset.prod_congr rfl fun i _ => by rw [bwCexpIntMul, hℓ i, map_zpow₀]
+ 
+ /-- The perturbed product identity: if `∏ i, α i ^ (t i) = 1`, then for every `k`
+ `(∏ i, α i ^ (s i)) ^ (t k) = ∏ i, α i ^ (t k * s i - s k * t i)`. -/
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/BW/zeroest_defs.lean b/bakerWustholz_linearForms_logs/Submission/Work/BW/zeroest_defs.lean
+index 1f0d073..29b588d 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/BW/zeroest_defs.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/BW/zeroest_defs.lean
+@@ -30,7 +30,7 @@ noncomputable def numTheta (N : ℕ) (D : Fin (N + 1) → ℕ) (θ : Fin N → 
+   (boxIdx N D).image (fun b => ∏ i, θ i ^ (b i)) |>.card
+ 
+ /-- The semigroup `{s · γ : s ∈ ℕ}` inside `G = G_a × G_m^N`, where `s·γ = ptTheta θ s`. -/
+-def cycSet (N : ℕ) (θ : Fin N → ℂ) : Set (Fin (N + 1) → ℂ) :=
++noncomputable def cycSet (N : ℕ) (θ : Fin N → ℂ) : Set (Fin (N + 1) → ℂ) :=
+   Set.range (ptTheta θ)
+ 
+ /-- The exponent vector of `P` is contained in the box `∏_{i} [0, D_i]`: the monomials of `P`
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/RB/eventuallyPoly_of_diffs.lean b/bakerWustholz_linearForms_logs/Submission/Work/RB/eventuallyPoly_of_diffs.lean
+index dd28d5a..fd4fac3 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/RB/eventuallyPoly_of_diffs.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/RB/eventuallyPoly_of_diffs.lean
+@@ -80,7 +80,7 @@ theorem eventuallyPoly_of_diffs {n : ℕ} {f : (Fin n →₀ ℕ) → ℚ}
+       IsEventuallyPoly f from H n f h
+   intro n
+   induction n using Nat.strong_induction_on with
+-  | h n ih =>
++  | ind n ih =>
+     intro f h
+     rcases n with _ | m
+     · -- no variables: `Fin 0 →₀ ℕ` is a single point
+diff --git a/bakerWustholz_linearForms_logs/Submission/Work/RB/graded_hilbert.lean b/bakerWustholz_linearForms_logs/Submission/Work/RB/graded_hilbert.lean
+index d410784..e57d269 100644
+--- a/bakerWustholz_linearForms_logs/Submission/Work/RB/graded_hilbert.lean
++++ b/bakerWustholz_linearForms_logs/Submission/Work/RB/graded_hilbert.lean
+@@ -203,7 +203,7 @@ theorem graded_hilbert {n : ℕ} {σ : Type} [Fintype σ] (w : σ → Fin n →
+     exact ⟨P, N, hPN⟩
+   intro m
+   induction m using Nat.strong_induction_on with
+-  | h m ih =>
++  | ind m ih =>
+     intro τ _ hcard w hw J hJ
+     have hw_ne : ∀ v : τ, w v ≠ 0 := fun v => by
+       obtain ⟨i, hi⟩ := hw v
+diff --git a/bakerWustholz_linearForms_logs/lakefile.toml b/bakerWustholz_linearForms_logs/lakefile.toml
+index 5c4e707..b978987 100644
+--- a/bakerWustholz_linearForms_logs/lakefile.toml
++++ b/bakerWustholz_linearForms_logs/lakefile.toml
+@@ -1,33 +1,19 @@
+-name = "bakerWustholz_linearForms_logs"
+-testDriver = "workspace_test"
+-defaultTargets = ["Challenge", "Solution", "Submission"]
++name = "bw-port-audit"
++defaultTargets = ["Submission"]
+ allowNonModules = true
+ 
+ [leanOptions]
+ autoImplicit = false
+ 
+-[[require]]
+-name = "lean-pool"
+-git = "https://github.com/Vilin97/lean-pool.git"
+-rev = "e9d53e9cbcff8dfd0cc816ba94db7a26b082929f"
+-
+ [[require]]
+ name = "mathlib"
+-git = "https://github.com/leanprover-community/mathlib4.git"
+-rev = "5e0c4e5239cb0a2d86d68a884bf52cfd963fce22"
++git = "https://github.com/leanprover-community/mathlib4"
++rev = "v4.37.0-rc1"
+ 
+ [[lean_lib]]
+ name = "ChallengeDeps"
+ 
+-[[lean_lib]]
+-name = "Challenge"
+-
+-[[lean_lib]]
+-name = "Solution"
+-
+ [[lean_lib]]
+ name = "Submission"
+-
+-[[lean_exe]]
+-name = "workspace_test"
+-root = "WorkspaceTest"
++[[lean_lib]]
++name = "PortCompat"
